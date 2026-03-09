@@ -40,14 +40,14 @@ dotnet-workspace/
 | Skill | Descripción |
 |-------|-------------|
 | `dotnet-api-standards` | Controladores limpios con CQRS, manejo global de errores, validación, Swagger/OpenAPI, versionado, seguridad (CORS, auth) y middleware. |
-| `dotnet-architecture` | Arquitectura DDD y CQRS: modelado de dominio (entidades, agregados, value objects), capas (Domain / Application / Infrastructure / Presentation) y composición de DI. |
+| `dotnet-architecture` | Arquitectura DDD y CQRS con WolverineFx (`IMessageBus`): modelado de dominio (entidades, agregados, value objects), capas (Domain / Application / Infrastructure / Presentation) y composición de DI. |
 | `dotnet-azure-blob-storage` | Consumo de Azure Blob Storage con autenticación por connection string o access key, upload/download y generación de SAS URLs. |
 | `dotnet-azure-keyvault` | Azure Key Vault con Managed Identity (`DefaultAzureCredential`), extensión `AddAzureKeyVault`, `KeyVaultSecretManager` personalizado y convenciones de nomenclatura. |
 | `dotnet-code-quality` | Revisión de complejidad ciclomática, consultas EF Core con `AsNoTracking`, caché (Memory / Redis), reglas SonarQube/SonarCloud y principios SOLID. |
 | `dotnet-csharp-standards` | Sintaxis moderna C# 14 / .NET 10: records, pattern matching, inmutabilidad, DI patterns y seguridad de tipos. |
 | `dotnet-elastic-apm` | Serilog con Elasticsearch sink, Elastic APM con data streams, enriquecimiento de logs (`app-name`, `app-type`) y niveles por entorno. |
 | `dotnet-menu-principal-integration` | Integración con el Menú Principal del Gestor de Seguridad de Agaval en aplicaciones .NET. |
-| `dotnet-nuget-packages` | Política de versiones NuGet, paquetes de arquitectura base (MediatR, FluentValidation, EF Core, Serilog, etc.) y resolución de conflictos. |
+| `dotnet-nuget-packages` | Política de versiones NuGet, paquetes de arquitectura base (WolverineFx, FluentValidation, EF Core, Serilog, etc.) y resolución de conflictos. |
 | `dotnet-testing` | Pruebas unitarias (patrón AAA + builders) e integración (`WebApplicationFactory`, in-memory DB, WireMock) con cobertura mínima del 80 %. |
 
 ---
@@ -80,7 +80,7 @@ Cada skill contiene:
 
 - .NET 10 / C# 14
 - ASP.NET Core Web API
-- MediatR / WolverineFx (CQRS)
+- WolverineFx (CQRS — `IMessageBus`)
 - Entity Framework Core
 - Azure (Blob Storage, Key Vault, Managed Identity)
 - Serilog + Elasticsearch + Elastic APM
