@@ -1,0 +1,12 @@
+# Claude Code — configuración local de usuario
+.claude/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/
+.idea/
+*.suo
+*.user

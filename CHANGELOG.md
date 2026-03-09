@@ -1,0 +1,27 @@
+# Changelog
+
+Todos los cambios relevantes de este repositorio se documentan en este archivo.
+El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es/1.1.0/).
+
+---
+
+## [Unreleased]
+
+---
+
+## [0.1.0] — 2026-03-08
+
+### Added
+- Repositorio inicial con estructura base `skills/` y `agents/` (próximamente).
+- **`dotnet-api-standards`** — Estándares para ASP.NET Core Web API: controladores CQRS, manejo global de errores, validación de modelos, Swagger/OpenAPI, versionado de API, CORS, autenticación y middleware pipeline.
+- **`dotnet-architecture`** — Arquitectura DDD y CQRS con WolverineFx/MediatR: modelado de dominio (entidades, agregados, value objects), boundaries de capas y composición de infraestructura.
+- **`dotnet-azure-blob-storage`** — Integración Azure Blob Storage: cliente con DI, autenticación por connection string o access key, operaciones de upload/download y generación de SAS URLs.
+- **`dotnet-azure-keyvault`** — Azure Key Vault con Managed Identity (`DefaultAzureCredential`), extensión `AddAzureKeyVault`, `KeyVaultSecretManager` personalizado y convenciones de nomenclatura de secretos.
+- **`dotnet-code-quality`** — Estándares de calidad: complejidad ciclomática, optimizaciones EF Core, estrategias de caché (Memory/Redis), reglas SonarQube/SonarCloud y principios SOLID.
+- **`dotnet-csharp-standards`** — Estándares de código C# 14 / .NET 10: sintaxis moderna, records, pattern matching, inmutabilidad y DI patterns.
+- **`dotnet-elastic-apm`** — Observabilidad: Serilog con Elasticsearch sink, Elastic APM con data streams, enriquecimiento de logs y configuración por entorno.
+- **`dotnet-menu-principal-integration`** — Skill de integración con el Menú Principal del Gestor de Seguridad de Agaval.
+- **`dotnet-nuget-packages`** — Política de gestión de dependencias NuGet: paquetes de arquitectura base, política de versiones estables y resolución de conflictos.
+- **`dotnet-testing`** — Estándares de pruebas: patrón AAA, builders de datos de prueba, `WebApplicationFactory`, in-memory DB, WireMock.Net y cobertura mínima del 80 %.
+- `README.md` con descripción del repositorio, tabla de skills, estructura de carpetas e instrucciones de contribución.
+- `CHANGELOG.md` (este archivo).
