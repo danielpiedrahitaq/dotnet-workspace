@@ -390,6 +390,79 @@ C4Component
 
 > ✅ 7 components inside the boundary — at the upper limit. If this service grows, split into "command side" and "query side" diagrams.
 
+### Proyectos con arquitectura por capas (Clean Architecture, DDD, Hexagonal)
+
+Cuando un componente tiene capas explícitas — Controllers → Handlers/UseCases → Domain Services → Repositories/Infrastructure — el layout nativo de C4Component produce cruces de líneas porque no conoce esas capas.
+
+**Solución: usa `flowchart TD` con un `subgraph` por capa en lugar de C4Component.**
+
+La regla es simple: si puedes nombrar las capas de tu arquitectura, úsalas como filas del diagrama. Las flechas solo viajan hacia abajo, nunca cruzan hermanos en la misma capa.
+
+**Mapeo de capas por arquitectura:**
+
+| Arquitectura | Capas (de arriba a abajo) |
+|---|---|
+| Clean Architecture (.NET, Java) | HTTP → Application → Domain → Infrastructure |
+| Hexagonal / Ports & Adapters | Driving Adapters → Application Core → Driven Adapters |
+| MVC clásico | Controllers → Services → Repositories → DB |
+| CQRS + MediatR (.NET) | Controllers → MediatR Pipeline → Handlers → Domain → Repos + External |
+
+**Ejemplo — Clean Architecture con CQRS y MediatR (.NET):**
+
+```mermaid
+flowchart TD
+    subgraph HTTP["HTTP layer — ASP.NET Controllers"]
+        direction LR
+        ctrlSolicitudes["SolicitudesCtrl\n(POST /solicitudes-firma)"]
+        ctrlValidarT["ValidarTCtrl\n(OTP y huella)"]
+        filter["AppExceptionFilter\n(Manejo excepciones)"]
+    end
+
+    subgraph App["Application layer — MediatR"]
+        direction LR
+        mediator["MediatR Pipeline\n(Validación + despacho)"]
+        handlers["Command Handlers\n(IniciarSolicitud, GenerarOtp…)"]
+    end
+
+    subgraph Domain["Domain layer"]
+        direction LR
+        svcSolicitud["ServicioInicioSolicitud\n(Reglas de negocio)"]
+        svcValidarT["Servicios ValidarT\n(OTP / biometría)"]
+    end
+
+    subgraph Infra["Infrastructure layer"]
+        direction LR
+        uow["UnitOfWork\n(Repos + SaveChanges)"]
+        extIntegracion["IntegracionSvc\n(Cliente externo)"]
+        extBlob["BlobStorageSvc\n(Upload huella)"]
+    end
+
+    %% Flechas solo entre capas — ninguna cruza hermanos
+    ctrlSolicitudes & ctrlValidarT --> mediator
+    mediator --> handlers
+    handlers --> svcSolicitud & svcValidarT
+    handlers -.-> uow
+    svcSolicitud -.-> extIntegracion
+    svcValidarT -.-> extIntegracion
+    svcSolicitud -.-> extBlob
+
+    style HTTP   fill:#EEF2FF,stroke:#6C63FF,stroke-width:1.5px
+    style App    fill:#F0FDF4,stroke:#16A34A,stroke-width:1.5px
+    style Domain fill:#FFF7ED,stroke:#EA580C,stroke-width:1.5px
+    style Infra  fill:#F8F8F8,stroke:#888,stroke-width:1.5px
+```
+
+**Por qué esto es mejor que C4Component nativo aquí:**
+- Las capas son la información más importante — merecen ser la estructura visual
+- Flechas sólidas (`-->`) para llamadas síncronas, punteadas (`-.->`) para dependencias hacia infraestructura externa
+- El color por capa hace inmediatamente visible si hay una dependencia que "salta" capas (violación de arquitectura limpia)
+- Escala sin cruce de líneas hasta ~5 componentes por capa
+
+**Cuándo volver a C4Component nativo:**
+- El componente no tiene capas claras (un worker simple, un servicio utilitario)
+- Hay menos de 6 componentes en total y sin dependencias cruzadas
+- El diagrama es para stakeholders que no conocen Clean Architecture (C4 nativo es más neutral)
+
 ---
 
 ## Common Architecture Patterns (right-sized)
