@@ -33,6 +33,7 @@ Choose based on **what you need to communicate**, not just what the subject is.
 | Show a system and its users/external systems | **C4Context** | Starting point for any architecture doc |
 | Show apps, databases, services inside a system | **C4Container** | For architects and tech leads |
 | Show internal structure of one container | **C4Component** | For developers on a specific service |
+| Any C4 level with explicit layers (Clean Arch, DDD, CQRS, Hexagonal) | **flowchart TD** with `subgraph direction LR` | When you can name the layers: Actors → System → External, or HTTP → App → Domain → Infra |
 | Show cloud infrastructure and deployments | **architecture-beta** | AWS/GCP/K8s infra, CI/CD pipelines |
 | Show step-by-step process or decision tree | **flowchart** | Workflows, algorithms, user journeys |
 | Show interactions between components over time | **sequenceDiagram** | API flows, auth flows, integrations |
@@ -185,6 +186,11 @@ See the diagrams below. Each links to the next level of detail.
 
 ## C4 Model — Choosing the Right Level
 
+> ⚠️ **ANTES de generar cualquier diagrama C4**, leer la referencia completa en
+> [references/c4-diagrams.md](references/c4-diagrams.md). Contiene reglas específicas por tipo de arquitectura
+> (Clean Architecture, CQRS, Hexagonal) que tienen **prioridad** sobre los lineamientos generales de este archivo,
+> incluyendo templates exactos para patrones comunes.
+
 The C4 model's value comes from its hierarchy. Each level has a specific audience.
 
 ```
@@ -229,6 +235,11 @@ C4Context
 ```
 
 ### C4 Container (layered approach — avoids crossing lines)
+
+> **Nota:** Este ejemplo con `C4Container` + ELK es adecuado para sistemas sin capas explícitas.
+> Si el sistema implementa Clean Architecture, DDD o CQRS, usar `flowchart TD` con subgraphs por capa.
+> Ver "Proyectos con arquitectura por capas" en [references/c4-diagrams.md](references/c4-diagrams.md).
+
 ```mermaid
 ---
 config:
@@ -363,6 +374,20 @@ Quick reference:
 
 ---
 
+## Rendering Environments — Syntax by Platform
+
+Before generating, ask or infer where the diagram will be published. Block syntax varies by platform:
+
+| Platform | Opening | Closing |
+|---|---|---|
+| GitHub, GitLab, VS Code, mermaid.live | ` ```mermaid ` | ` ``` ` |
+| Azure DevOps Wiki | `::: mermaid` | `:::` |
+| Confluence (with plugin) | `{mermaid}` | `{mermaid}` |
+
+> If the target is **Azure DevOps Wiki**, all blocks must use `::: mermaid` syntax. Standard ` ```mermaid ` blocks will not render and require full conversion.
+
+---
+
 ## Common Pitfalls
 
 | Problem | Cause | Fix |
@@ -373,6 +398,9 @@ Quick reference:
 | C4 diagram shows everything | Mixing levels | One level per diagram — never nest Context + Container logic |
 | Special characters break syntax | `{}`, `#`, `>` unescaped | Wrap labels in quotes: `["label with {braces}"]` |
 | Diagram doesn't render | Syntax error | Validate at [mermaid.live](https://mermaid.live) |
+| `\n` appears literal in diagram | Label with quotes: `["text\nMore"]` — `\n` only works without quotes | Use `<br/>`: `["text<br/>More"]` |
+| `\n` literal in edge label | `\|"verb\ntechnology"\|` | Use separator: `\|"verb — technology"\|` |
+| Mermaid edit introduces Markdown linting warnings | `replace_all` on full `.md` file affects surrounding Markdown | Use `Edit` targeting only the specific diagram block, not `replace_all` on the whole file |
 
 ---
 
@@ -388,3 +416,4 @@ Quick reference:
 8. **Version control** — Store `.mmd` files alongside your code. Treat them like source.
 9. **Validate often** — Check syntax in [mermaid.live](https://mermaid.live) as you write.
 10. **Iterate** — Start with a skeleton (nodes only, no styling), add relationships, then refine.
+11. **`classDiagram` default direction** — Use `direction LR` when there are 4+ classes. Produces the classic horizontal UML layout, more readable than the default `direction TB`.

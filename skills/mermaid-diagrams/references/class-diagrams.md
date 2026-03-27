@@ -13,6 +13,8 @@ Class diagrams model object-oriented designs and domain models. They show entiti
 
 If your domain has more than 8 classes, split by aggregate (DDD) or by layer (entities / value objects / repositories / services).
 
+> **Direction default:** Use `direction LR` when there are 4+ classes. Produces the classic horizontal UML layout, more readable than the default `direction TB`.
+
 ---
 
 ## Basic Syntax
