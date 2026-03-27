@@ -9,6 +9,13 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 
 ---
 
+## [0.2.0] — 2026-03-26
+
+### Added
+- **`mermaid-diagrams`** — Skill de diagramación profesional con Mermaid: guía de selección de tipo de diagrama (C4 Context/Container/Component, architecture-beta, flowchart, sequenceDiagram, classDiagram, erDiagram, stateDiagram-v2, gitGraph, gantt), presupuesto de tamaño por tipo, estrategias de layout (dagre vs. ELK con `BRANDES_KOEPF` / `NETWORK_SIMPLEX` / `LINEAR_SEGMENTS`), ejemplos de inicio rápido y referencias detalladas en `references/` para cada tipo de diagrama.
+
+---
+
 ## [0.1.0] — 2026-03-08
 
 ### Added

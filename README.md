@@ -27,7 +27,8 @@ dotnet-workspace/
 │   ├── dotnet-elastic-apm/          # Serilog + Elasticsearch + Elastic APM
 │   ├── dotnet-menu-principal-integration/ # Integración Menú Principal Agaval
 │   ├── dotnet-nuget-packages/       # Gestión de dependencias NuGet
-│   └── dotnet-testing/              # Pruebas unitarias e integración
+│   ├── dotnet-testing/              # Pruebas unitarias e integración
+│   └── mermaid-diagrams/            # Diagramas profesionales con Mermaid
 ├── agents/                          # Agentes especializados (próximamente)
 ├── CHANGELOG.md                     # Historial de cambios del repositorio
 └── README.md
@@ -49,6 +50,7 @@ dotnet-workspace/
 | `dotnet-menu-principal-integration` | Integración con el Menú Principal del Gestor de Seguridad de Agaval en aplicaciones .NET. |
 | `dotnet-nuget-packages` | Política de versiones NuGet, paquetes de arquitectura base (WolverineFx, FluentValidation, EF Core, Serilog, etc.) y resolución de conflictos. |
 | `dotnet-testing` | Pruebas unitarias (patrón AAA + builders) e integración (`WebApplicationFactory`, in-memory DB, WireMock) con cobertura mínima del 80 %. |
+| `mermaid-diagrams` | Diagramas profesionales con sintaxis Mermaid: C4 (Context/Container/Component), arquitectura cloud, diagramas de clases, ERD, secuencia, flowcharts, grafos Git y Gantt. Incluye guía de selección de tipo, presupuesto de tamaño, estrategias de layout (dagre/ELK) y referencias detalladas por tipo. |
 
 ---
 
@@ -69,7 +71,7 @@ Cada skill contiene:
 
 ## Contribuir
 
-1. Crea una carpeta bajo `skills/` con el nombre del skill en formato `dotnet-<nombre>`.
+1. Crea una carpeta bajo `skills/` con el nombre del skill (formato `dotnet-<nombre>` para skills .NET, o nombre descriptivo para skills de propósito general).
 2. Incluye al menos un `SKILL.md` siguiendo el frontmatter estándar (`name`, `description`).
 3. Agrega referencias en `references/` si el skill requiere ejemplos extensos.
 4. Registra el cambio en [CHANGELOG.md](CHANGELOG.md).
