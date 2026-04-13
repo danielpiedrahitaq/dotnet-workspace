@@ -55,7 +55,8 @@
 ## IntegrationTestBuilder.cs
 
 El corazón de los tests de integración. Hereda de `WebApplicationFactory<Program>` y reemplaza
-servicios reales (BD, brokers, APIs externas) por versiones de test.
+servicios reales de infraestructura de forma controlada. Para APIs HTTP externas, usa siempre
+`WireMock.Net`; no generes stubs HTTP manuales.
 
 ```csharp
 using Microsoft.AspNetCore.Hosting;
@@ -96,7 +97,7 @@ class IntegrationTestBuilder : WebApplicationFactory<Program>
                 options.UseInMemoryDatabase($"Testing-{_id}", rootDb),
                 ServiceLifetime.Transient);
 
-            // 3. Si hay APIs HTTP externas, reemplazarlas con WireMock:
+            // 3. Si hay APIs HTTP externas, simularlas exclusivamente con WireMock:
             // var wireMock = WireMockServer.Start();
             // builder.ConfigureAppConfiguration(cfg =>
             //     cfg.AddInMemoryCollection(new[]
@@ -406,6 +407,9 @@ public class [Feature]ControllerTests : IClassFixture<TestContextFixture>
 ## Uso de WireMock (solo si hay APIs externas)
 
 Si el proyecto llama a APIs externas via `HttpClient`, configura WireMock en `IntegrationTestBuilder`:
+
+- Usa `WireMock.Net` como unica estrategia para dependencias HTTP externas en integration tests.
+- No crees stubs HTTP manuales ni wrappers fake para este caso.
 
 ```csharp
 // En IntegrationTestBuilder.ConfigureServices:

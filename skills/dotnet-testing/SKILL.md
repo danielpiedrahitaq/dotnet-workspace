@@ -3,7 +3,7 @@ name: dotnet-testing
 description: |
   Genera pruebas .NET 10 con xUnit para proyectos empresariales siguiendo patrones reales:
   pruebas unitarias (xUnit + NSubstitute), de integración API (WebApplicationFactory + InMemory DB
-  + WireMock opcional) y de workers/mediadores (Wolverine + IHost).
+  + WireMock cuando existan dependencias HTTP externas) y de workers/mediadores (Wolverine + IHost).
 
   Usa esta skill SIEMPRE que el usuario invoque:
   - /unit-testing → pruebas unitarias de servicios, handlers o domain logic
@@ -47,7 +47,7 @@ Antes de generar, busca:
 | Controllers (`*Controller.cs`) | Definir rutas y DTOs en integration tests |
 | DbContext (`*Context.cs`) | Nombre real para reemplazar con InMemory |
 | `Program.cs` | Entender configuración de DI y autenticación JWT |
-| Clientes HTTP (`IHttpClientFactory`, `HttpClient`) | Saber si necesitas WireMock |
+| Clientes HTTP (`IHttpClientFactory`, `HttpClient`) | Saber si debes integrar WireMock |
 | Repositorios (`IGenericRepository<T>`, `ITransaRepository<T>`) | Para acceso en worker tests |
 
 ---
@@ -112,6 +112,9 @@ Incluye `WireMock.Net` **solo si** encuentras en el código fuente:
 - Inyección de `HttpClient` o `IHttpClientFactory`
 - Llamadas a APIs externas configuradas en `appsettings.json`
 - Clases que terminan en `Client`, `Gateway`, `Proxy`, o `HttpService`
+
+Si hay dependencias HTTP externas, **usa WireMock.Net como mecanismo exclusivo** para simularlas en integration tests.
+No recomiendes ni generes stubs HTTP manuales, clientes fake, ni reemplazos ad-hoc para ese escenario.
 
 Si no hay dependencias HTTP externas, **no incluyas** WireMock — mantén el proyecto simple.
 

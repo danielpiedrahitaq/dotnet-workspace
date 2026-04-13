@@ -12,6 +12,7 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 
 ### Changed
 - **`dotnet-testing`** — Se actualizó la skill para separar comandos y referencias por tipo de prueba: `/unit-testing`, `/integration-test` y `/worker-test`; además se incorporó guía específica para pruebas de workers/handlers con Wolverine e `IHost`.
+- **`dotnet-testing`** — Se ajustó la guía de integración para que dependencias HTTP externas usen exclusivamente `WireMock.Net`, evitando recomendar stubs HTTP manuales o clientes fake.
 - `README.md` — Se amplió la descripción de `dotnet-testing` para reflejar los tres flujos de pruebas y sus stacks principales.
 - `README.md` — Se agregó `dotnet-upgrade-versions` a la estructura del repositorio y a la tabla de skills disponibles.
 
