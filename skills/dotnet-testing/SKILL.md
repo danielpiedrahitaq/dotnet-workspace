@@ -1,60 +1,145 @@
 ---
 name: dotnet-testing
-description: "Unit and integration testing standards for .NET projects following AAA pattern with builder classes and WebApplicationFactory. Use when: (1) Creating or reviewing unit tests for business logic, commands, or handlers, (2) Setting up integration tests for API endpoints, (3) Implementing test builders for complex test data, (4) Configuring WebApplicationTestFactory with in-memory DB and seeding, (5) Questions about test coverage (80% minimum), or (6) Structuring test projects and test organization."
+description: |
+  Genera pruebas .NET 10 con xUnit para proyectos empresariales siguiendo patrones reales:
+  pruebas unitarias (xUnit + NSubstitute), de integración API (WebApplicationFactory + InMemory DB
+  + WireMock opcional) y de workers/mediadores (Wolverine + IHost).
+
+  Usa esta skill SIEMPRE que el usuario invoque:
+  - /unit-testing → pruebas unitarias de servicios, handlers o domain logic
+  - /integration-test → pruebas de controllers ASP.NET Core con base de datos en memoria
+  - /worker-test → pruebas de workers o message handlers con Wolverine
+
+  También actívate cuando el usuario diga: "crear pruebas", "generar tests", "hacer unit test",
+  "hacer integration test", "probar el controller", "probar el handler", "escribir tests .NET",
+  "agregar cobertura de pruebas", o cualquier variante en español o inglés sobre testing en .NET.
 ---
 
-# Testing Standards for .NET
+# Skill: dotnet-testing
 
-## Unit Testing
+Genera código completo de pruebas .NET 10 + xUnit siguiendo los patrones empresariales del
+repositorio. El objetivo es que el usuario pueda hacer `dotnet test` inmediatamente después.
 
-- **Required** for all handlers, commands, queries, and domain logic.
-- Follow **AAA (Arrange / Act / Assert)** in every test.
-- Use **builder classes** for all test data — no inline object creation in tests.
-- Use **NSubstitute** for mocking interfaces/ports.
-- Use **FluentAssertions** for readable assertions.
-- Minimum **80% code coverage**.
+## Flujo de trabajo
 
-For detailed patterns, examples, and NSubstitute reference:
-→ See [references/unit-tests.md](references/unit-tests.md)
+Al recibir el comando, sigue este orden **siempre**:
 
----
+1. **Explorar** el código fuente del proyecto (no generes nada sin leer el código primero)
+2. **Preguntar** si hay ambigüedad (feature a probar, ¿existe ya el proyecto de test?)
+3. **Generar** todos los archivos siguiendo el template del tipo de prueba
+4. **Informar** qué referencia de paquetes NuGet agregar si es proyecto nuevo
 
-## Integration Testing
-
-- **Required** to verify API endpoints and cross-layer behavior.
-- Use **`WebApplicationFactory<Program>`** — override `CreateHost` (not `ConfigureWebHost`) for full control.
-- Use **in-memory database** (`UseInMemoryDatabase`) with a unique GUID per factory instance for isolation.
-- Seed test data via `DataProviderMockAsync` + `AddEntitiesAsync` generic helper.
-- Replace external HTTP APIs with stubs or WireMock.
-- Replace message brokers (`IConnection`, etc.) with stubs — **never use real credentials in test code**.
-- Set environment to `"Testing"` via `builder.UseEnvironment("Testing")`.
-
-For full factory setup, seeding pattern, WireMock, and auth bypass:
-→ See [references/integration-tests.md](references/integration-tests.md)
+Lee el archivo de referencia correspondiente al tipo de prueba **antes** de generar código:
+- `/unit-testing` → lee `references/unit-testing.md`
+- `/integration-test` → lee `references/integration-test.md`
+- `/worker-test` → lee `references/worker-test.md`
 
 ---
 
-## Project Structure
+## Qué explorar en el código fuente
+
+Antes de generar, busca:
+
+| Lo que buscas | Para qué sirve |
+|---|---|
+| Entidades de dominio (`*.cs` en `Domain/Entities`) | Crear builders y seeds |
+| Commands/Queries (`*Command.cs`, `*Query.cs`) | Saber qué probar en unit/worker tests |
+| Controllers (`*Controller.cs`) | Definir rutas y DTOs en integration tests |
+| DbContext (`*Context.cs`) | Nombre real para reemplazar con InMemory |
+| `Program.cs` | Entender configuración de DI y autenticación JWT |
+| Clientes HTTP (`IHttpClientFactory`, `HttpClient`) | Saber si necesitas WireMock |
+| Repositorios (`IGenericRepository<T>`, `ITransaRepository<T>`) | Para acceso en worker tests |
+
+---
+
+## Convenciones de nomenclatura (obligatorias)
 
 ```
-tests/
-  MyApp.UnitTests/
-    Handlers/
-      CrearSolicitudCommandHandlerTests.cs
-    Builders/
-      CrearSolicitudCommandBuilder.cs
-      SolicitudBuilder.cs
-
-  MyApp.IntegrationTests/
-    WebApplicationTestFactory.cs
-    DataProviderMockAsync.cs
-    Endpoints/
-      SolicitudEndpointTests.cs
+Proyecto:    [App].[Capa].Tests         → MiApp.Application.Tests
+Archivo:     [NombreClase]Tests.cs      → ActivacionServiceTests.cs
+Método:      [Accion]_[Contexto]_[ResultadoEsperado]
+             → CrearActivacion_DatosValidos_RetornaOk
+             → ObtenerActivacion_NoExiste_RetornaNotFound
+Builder:     [Entidad]Builder.cs        → InsertActivacionCommandBuilder.cs
+Fixture:     TestContextFixture.cs      (uno por proyecto)
+Data:        DataProvider.cs            (métodos estáticos async)
 ```
 
 ---
 
-## References
+## Stack tecnológico (.NET 10)
 
-- [Unit Tests](references/unit-tests.md)
-- [Integration Tests](references/integration-tests.md)
+### Paquetes base (todos los tipos)
+```xml
+<PackageReference Include="coverlet.collector" Version="8.0.0">
+  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+  <PrivateAssets>all</PrivateAssets>
+</PackageReference>
+<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+<PackageReference Include="xunit" Version="2.9.3" />
+<PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+  <PrivateAssets>all</PrivateAssets>
+</PackageReference>
+```
+
+### Paquetes adicionales por tipo
+| Tipo | Paquetes adicionales |
+|---|---|
+| `/unit-testing` | `NSubstitute` 5.3.0 |
+| `/integration-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3, `WireMock.Net` 1.6.6 (solo si hay HTTP clients) |
+| `/worker-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3 |
+
+---
+
+## Checklist de calidad (verificar antes de entregar)
+
+- [ ] Todos los tests siguen patrón **AAA** (Arrange / Act / Assert)
+- [ ] Nombres descriptivos: `[Accion]_[Contexto]_[ResultadoEsperado]`
+- [ ] Mínimo **3 casos** por clase: éxito, error de validación, caso borde
+- [ ] Builders tienen **valores por defecto válidos** en el constructor
+- [ ] DataProvider con **datos realistas** (no strings vacíos ni GUIDs aleatorios)
+- [ ] Tests **independientes entre sí** (sin dependencias de estado compartido)
+- [ ] InMemory DB usa siempre una instancia con `Guid.NewGuid()` para aislamiento
+- [ ] El ambiente "Testing" nunca afecta producción
+- [ ] Si es proyecto nuevo: incluir archivo `.csproj` completo
+
+---
+
+## Regla sobre WireMock (integration-test)
+
+Incluye `WireMock.Net` **solo si** encuentras en el código fuente:
+- Inyección de `HttpClient` o `IHttpClientFactory`
+- Llamadas a APIs externas configuradas en `appsettings.json`
+- Clases que terminan en `Client`, `Gateway`, `Proxy`, o `HttpService`
+
+Si no hay dependencias HTTP externas, **no incluyas** WireMock — mantén el proyecto simple.
+
+---
+
+## Manejo de autenticación JWT (integration-test)
+
+Si el `Program.cs` usa `AddAuthentication().AddJwtBearer()`, debes:
+1. Generar el `TokenTestBuilder.cs` con clave RSA/HMAC para tests
+2. En `IntegrationTestBuilder`, sobreescribir la configuración JWT para aceptar el token de test:
+```csharp
+// En Program.cs, cuando el ambiente sea "Testing":
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    // Reemplazar issuer/key con los de TokenTestBuilder
+    services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        options.TokenValidationParameters.IssuerSigningKey = TokenTestBuilder.SecurityKey;
+        options.TokenValidationParameters.ValidIssuer = TokenTestBuilder.Issuer;
+    });
+}
+```
+
+---
+
+## Preguntas que debes hacer si no es obvio
+
+- "¿Qué clase o feature específica quieres probar?"
+- "¿El proyecto de test ya existe, o lo creo desde cero?"
+- "¿La API usa autenticación JWT?"
+- "¿Hay llamadas a APIs externas que necesiten ser mockeadas?"
