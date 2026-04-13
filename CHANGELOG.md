@@ -7,9 +7,13 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 
 ## [Unreleased]
 
+### Added
+- **`dotnet-upgrade-versions`** — Nueva skill de migración por fases hacia .NET 10 para soluciones en .NET 6/7/8/9: upgrade de TFM, paquetes NuGet, Dockerfiles, migración de `Newtonsoft.Json` a `System.Text.Json`, reemplazo de MediatR por WolverineFx y eliminación de AutoMapper en favor de proyecciones LINQ y mapping manual.
+
 ### Changed
 - **`dotnet-testing`** — Se actualizó la skill para separar comandos y referencias por tipo de prueba: `/unit-testing`, `/integration-test` y `/worker-test`; además se incorporó guía específica para pruebas de workers/handlers con Wolverine e `IHost`.
 - `README.md` — Se amplió la descripción de `dotnet-testing` para reflejar los tres flujos de pruebas y sus stacks principales.
+- `README.md` — Se agregó `dotnet-upgrade-versions` a la estructura del repositorio y a la tabla de skills disponibles.
 
 ---
 

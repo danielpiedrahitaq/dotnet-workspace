@@ -28,6 +28,7 @@ dotnet-workspace/
 │   ├── dotnet-menu-principal-integration/ # Integración Menú Principal Agaval
 │   ├── dotnet-nuget-packages/       # Gestión de dependencias NuGet
 │   ├── dotnet-testing/              # Pruebas unitarias e integración
+│   ├── dotnet-upgrade-versions/     # Migraciones por fases hacia .NET 10
 │   └── mermaid-diagrams/            # Diagramas profesionales con Mermaid
 ├── agents/                          # Agentes especializados (próximamente)
 ├── CHANGELOG.md                     # Historial de cambios del repositorio
@@ -50,6 +51,7 @@ dotnet-workspace/
 | `dotnet-menu-principal-integration` | Integración con el Menú Principal del Gestor de Seguridad de Agaval en aplicaciones .NET. |
 | `dotnet-nuget-packages` | Política de versiones NuGet, paquetes de arquitectura base (WolverineFx, FluentValidation, EF Core, Serilog, etc.) y resolución de conflictos. |
 | `dotnet-testing` | Generación de pruebas en .NET 10 con xUnit: unitarias (`/unit-testing` + NSubstitute), integración API (`/integration-test` + `WebApplicationFactory`, InMemory DB, WireMock opcional) y workers/handlers (`/worker-test` + `IHost`). |
+| `dotnet-upgrade-versions` | Migración autónoma por fases de .NET 6/7/8/9 a .NET 10: actualización de TFM, paquetes, Dockerfiles y testing; reemplazo de `Newtonsoft.Json` por `System.Text.Json`, de MediatR por WolverineFx y de AutoMapper por proyecciones LINQ/manual mapping. |
 | `mermaid-diagrams` | Diagramas profesionales con sintaxis Mermaid: C4 (Context/Container/Component), arquitectura cloud, diagramas de clases, ERD, secuencia, flowcharts, grafos Git y Gantt. Incluye guía de selección de tipo, presupuesto de tamaño, estrategias de layout (dagre/ELK) y referencias detalladas por tipo. |
 
 ---
