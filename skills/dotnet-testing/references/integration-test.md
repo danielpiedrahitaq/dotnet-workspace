@@ -12,6 +12,11 @@
 - [Clase de test](#clase-de-test)
 - [Uso de WireMock (solo si hay APIs externas)](#uso-de-wiremock-solo-si-hay-apis-externas)
 
+> **Antes de generar el IntegrationTestBuilder**, determina si el proyecto usa infraestructura
+> adicional (Redis, RabbitMQ, SQL Server nativo). Si es así, el builder necesita reemplazar esas
+> dependencias usando **Testcontainers**. Lee `references/infrastructure-config.md` para los
+> patrones detallados de cada servicio.
+
 ---
 
 ## Estructura de carpetas
@@ -49,8 +54,22 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
-    <!-- Solo si hay APIs HTTP externas: -->
+
+    <!-- Si hay APIs HTTP externas: -->
     <!-- <PackageReference Include="WireMock.Net" Version="1.6.6" /> -->
+
+    <!-- Si el proyecto usa RabbitMQ / IConnection: -->
+    <!-- <PackageReference Include="Testcontainers" Version="3.7.0" /> -->
+    <!-- <PackageReference Include="Testcontainers.RabbitMq" Version="3.7.0" /> -->
+    <!-- <PackageReference Include="RabbitMQ.Client" Version="13.2.0" /> -->
+
+    <!-- Si el proyecto usa Redis / IDistributedCache: -->
+    <!-- <PackageReference Include="Testcontainers.Redis" Version="3.7.0" /> -->
+    <!-- <PackageReference Include="StackExchange.Redis" Version="2.7.0" /> -->
+
+    <!-- Si hay SQL nativo o stored procs (NO usar InMemory en ese caso): -->
+    <!-- <PackageReference Include="Testcontainers.MsSql" Version="3.7.0" /> -->
+
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -69,11 +88,15 @@
 ## IntegrationTestBuilder.cs
 
 El corazón de los tests de integración. Hereda de `WebApplicationFactory<Program>` y reemplaza
-servicios reales de infraestructura de forma controlada. Para APIs HTTP externas, usa siempre
-`WireMock.Net`; no generes stubs HTTP manuales.
+servicios reales de infraestructura de forma controlada.
+
+Hay dos variantes según lo que detectes en el proyecto:
+
+### Variante A — Sin infraestructura extra (solo BD)
+
+Usar cuando el proyecto **no** tiene Redis, RabbitMQ, ni SQL nativo.
 
 ```csharp
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -88,15 +111,13 @@ class IntegrationTestBuilder : WebApplicationFactory<Program>
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
-        var rootDb = new InMemoryDatabaseRoot();
         builder.UseEnvironment("Testing");
 
         builder.ConfigureServices(services =>
         {
-            // 1. Remover DbContext real
+            // 1. Remover DbContext real y reemplazar con InMemory
             services.RemoveAll(typeof(DbContextOptions<[DbContext]>));
 
-            // Remover todos los descriptores de EF Core
             var efDescriptors = services.Where(d =>
             {
                 var svcAsm = d.ServiceType.Assembly.GetName().Name ?? "";
@@ -106,22 +127,20 @@ class IntegrationTestBuilder : WebApplicationFactory<Program>
             }).ToList();
             foreach (var d in efDescriptors) services.Remove(d);
 
-            // 2. Registrar InMemory DB (Transient para evitar problemas de tracking entre tests)
             services.AddDbContext<[DbContext]>(options =>
-                options.UseInMemoryDatabase($"Testing-{_id}", rootDb),
+                options.UseInMemoryDatabase($"Testing-{_id}"),
                 ServiceLifetime.Transient);
 
-            // 3. Si hay APIs HTTP externas, simularlas exclusivamente con WireMock:
+            // 2. Si hay APIs HTTP externas, simularlas con WireMock (no crear stubs manuales):
             // var wireMock = WireMockServer.Start();
             // builder.ConfigureAppConfiguration(cfg =>
             //     cfg.AddInMemoryCollection(new[]
             //     {
-            //         new KeyValuePair<string, string>("[Config:ApiUrl]", wireMock.Urls[0] + "/ruta")
+            //         new KeyValuePair<string, string>("[Config:ApiUrl]", wireMock.Urls[0])
             //     }));
             // services.AddSingleton(wireMock);
         });
 
-        // Levantar el host ANTES de hacer el seed
         var host = base.CreateHost(builder);
         SeedDatabase(host.Services).GetAwaiter().GetResult();
         return host;
@@ -131,7 +150,6 @@ class IntegrationTestBuilder : WebApplicationFactory<Program>
     {
         using var scope = services.CreateAsyncScope();
         await AddEntitiesAsync(scope.ServiceProvider, await DataProvider.Get[Entidades]Async());
-        // await AddEntitiesAsync(scope.ServiceProvider, await DataProvider.Get[OtrasEntidades]Async());
     }
 
     private static async Task AddEntitiesAsync<TEntity>(IServiceProvider sp, IEnumerable<TEntity> entities)
@@ -146,26 +164,233 @@ class IntegrationTestBuilder : WebApplicationFactory<Program>
 
 ---
 
+### Variante B — Con infraestructura (Redis, RabbitMQ, SQL nativo)
+
+Usar cuando el proyecto detecta `IDistributedCache` (Redis), `IConnection` (RabbitMQ) o
+repositorios con SQL nativo. Los contenedores se arrancan una vez y se limpian al finalizar.
+Lee `references/infrastructure-config.md` para los métodos `Configure*WithTestcontainer`.
+
+```csharp
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using RabbitMQ.Client;
+using StackExchange.Redis;
+
+namespace [App].Api.Tests;
+
+class IntegrationTestBuilder : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly Guid _id = Guid.NewGuid();
+
+    // ── Contenedores Testcontainers ───────────────────────────────────────────
+    // Incluir solo los que necesites según el proyecto:
+
+    // private IContainer? _redisContainer;
+    // private IContainer? _rabbitMQContainer;
+    // private IContainer? _sqlServerContainer;  // usar si hay SQL nativo / stored procs
+
+    public async Task InitializeAsync()
+    {
+        // Arrancar todos los contenedores antes de que el host levante
+        // await _redisContainer!.StartAsync();
+        // await _rabbitMQContainer!.StartAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        // Detener y limpiar al finalizar los tests
+        // if (_redisContainer != null) await _redisContainer.StopAsync();
+        // if (_rabbitMQContainer != null) await _rabbitMQContainer.StopAsync();
+        await base.DisposeAsync();
+    }
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+
+        builder.ConfigureServices(services =>
+        {
+            // ── Base de datos ─────────────────────────────────────────────────
+            // OPCIÓN A: InMemory (solo si no hay SQL nativo)
+            services.RemoveAll(typeof(DbContextOptions<[DbContext]>));
+            var efDescriptors = services.Where(d =>
+            {
+                var svcAsm = d.ServiceType.Assembly.GetName().Name ?? "";
+                var implAsm = d.ImplementationType?.Assembly.GetName().Name ?? "";
+                return svcAsm.Contains("EntityFrameworkCore") ||
+                       implAsm.Contains("EntityFrameworkCore");
+            }).ToList();
+            foreach (var d in efDescriptors) services.Remove(d);
+            services.AddDbContext<[DbContext]>(options =>
+                options.UseInMemoryDatabase($"Testing-{_id}"),
+                ServiceLifetime.Transient);
+
+            // OPCIÓN B: SQL Server real (si hay SQL nativo / stored procs)
+            // Descomentar y comentar OPCIÓN A si el repo usa SqlQuery/ExecuteSql:
+            // var connStr = _sqlServerContainer!.GetConnectionString();
+            // services.AddDbContext<[DbContext]>(options =>
+            //     options.UseSqlServer(connStr), ServiceLifetime.Transient);
+
+            // ── Redis ─────────────────────────────────────────────────────────
+            // Descomentar si el proyecto usa IDistributedCache (Redis):
+            // var redisDescriptors = services
+            //     .Where(d => d.ServiceType == typeof(IDistributedCache))
+            //     .ToList();
+            // foreach (var d in redisDescriptors) services.Remove(d);
+            //
+            // services.AddStackExchangeRedisCache(options =>
+            // {
+            //     options.Configuration =
+            //         $"{_redisContainer!.Hostname}:{_redisContainer.GetMappedPublicPort(6379)}";
+            //     options.InstanceName = "test_";
+            // });
+
+            // ── RabbitMQ ──────────────────────────────────────────────────────
+            // Descomentar si el proyecto usa IConnection (RabbitMQ):
+            // var brokerDescriptors = services
+            //     .Where(d => d.ServiceType == typeof(IConnection))
+            //     .ToList();
+            // foreach (var d in brokerDescriptors) services.Remove(d);
+            //
+            // services.AddSingleton<IConnection>(_ =>
+            // {
+            //     var factory = new ConnectionFactory
+            //     {
+            //         HostName = _rabbitMQContainer!.Hostname,
+            //         Port     = _rabbitMQContainer.GetMappedPublicPort(5672),
+            //         UserName = "guest",
+            //         Password = "guest",
+            //         AutomaticRecoveryEnabled = true
+            //     };
+            //     return factory.CreateConnectionAsync("TestConnection").GetAwaiter().GetResult();
+            // });
+
+            // ── APIs HTTP externas ─────────────────────────────────────────────
+            // Descomentar si hay IHttpClientFactory apuntando a servicios externos:
+            // var wireMock = WireMockServer.Start();
+            // builder.ConfigureAppConfiguration(cfg =>
+            //     cfg.AddInMemoryCollection(new[]
+            //     {
+            //         new KeyValuePair<string, string>("[Config:ApiUrl]", wireMock.Urls[0])
+            //     }));
+            // services.AddSingleton(wireMock);
+        });
+
+        var host = base.CreateHost(builder);
+        SeedDatabase(host.Services).GetAwaiter().GetResult();
+        return host;
+    }
+
+    private static async Task SeedDatabase(IServiceProvider services)
+    {
+        using var scope = services.CreateAsyncScope();
+        await AddEntitiesAsync(scope.ServiceProvider, await DataProvider.Get[Entidades]Async());
+    }
+
+    private static async Task AddEntitiesAsync<TEntity>(IServiceProvider sp, IEnumerable<TEntity> entities)
+        where TEntity : class
+    {
+        var context = sp.GetRequiredService<[DbContext]>();
+        context.Set<TEntity>().AddRange(entities);
+        await context.SaveChangesAsync();
+    }
+}
+```
+
+> **Cómo inicializar los contenedores** en `InitializeAsync`:
+>
+> ```csharp
+> _redisContainer = new ContainerBuilder()
+>     .WithImage("redis:7-alpine")
+>     .WithPortBinding(6379, assignRandomHostPort: true)
+>     .Build();
+>
+> _rabbitMQContainer = new ContainerBuilder()
+>     .WithImage("rabbitmq:4-management-alpine")
+>     .WithPortBinding(5672, assignRandomHostPort: true)
+>     .WithEnvironment("RABBITMQ_DEFAULT_USER", "guest")
+>     .WithEnvironment("RABBITMQ_DEFAULT_PASS", "guest")
+>     .Build();
+> ```
+>
+> Usar **puertos aleatorios** (`assignRandomHostPort: true`) evita conflictos cuando corren varios
+> tests en paralelo en CI/CD.
+
+---
+
 ## TestContextFixture.cs
 
-Crea el `HttpClient` con token JWT ya configurado. xUnit lo reusa entre todos los tests de la
+Crea el `HttpClient` con autenticación ya configurada. xUnit lo reusa entre todos los tests de la
 misma clase gracias a `IClassFixture<T>`.
+
+Hay dos variantes según la estrategia de autenticación elegida (ver `authentication-strategy.md`):
+
+### Con TokenTestBuilder (JWT generado en test)
 
 ```csharp
 using System.Net.Http.Headers;
 
 namespace [App].Api.Tests;
 
-public class TestContextFixture
+public class TestContextFixture : IAsyncLifetime
 {
-    public HttpClient Client { get; }
+    private readonly IntegrationTestBuilder _builder;
+    public HttpClient Client { get; private set; } = default!;
 
     public TestContextFixture()
     {
-        var builder = new IntegrationTestBuilder();
-        Client = builder.CreateClient();
+        _builder = new IntegrationTestBuilder();
+    }
+
+    public async Task InitializeAsync()
+    {
+        // Si IntegrationTestBuilder usa Testcontainers, InitializeAsync los arranca
+        await _builder.InitializeAsync();
+        Client = _builder.CreateClient();
         Client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", TokenTestBuilder.ObtenerToken());
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _builder.DisposeAsync();
+        Client.Dispose();
+    }
+}
+```
+
+### Con AuthHandler custom existente
+
+Si el proyecto ya tiene un `CustomAuthHandlerTest` activo en el ambiente "Testing",
+el builder lo activará automáticamente y el cliente puede omitir el header manual:
+
+```csharp
+public class TestContextFixture : IAsyncLifetime
+{
+    private readonly IntegrationTestBuilder _builder;
+    public HttpClient Client { get; private set; } = default!;
+
+    public TestContextFixture()
+    {
+        _builder = new IntegrationTestBuilder();
+    }
+
+    public async Task InitializeAsync()
+    {
+        await _builder.InitializeAsync();
+        Client = _builder.CreateClient();
+        // El auth handler custom se activa por ambiente "Testing" — no se necesita header manual
+    }
+
+    public async Task DisposeAsync()
+    {
+        await _builder.DisposeAsync();
+        Client.Dispose();
     }
 }
 ```

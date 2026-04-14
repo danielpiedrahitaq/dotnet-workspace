@@ -2,8 +2,9 @@
 name: dotnet-testing
 description: |
   Genera pruebas .NET 10 con xUnit para proyectos empresariales siguiendo patrones reales:
-  pruebas unitarias (xUnit + NSubstitute), de integración API (WebApplicationFactory + InMemory DB
-  + WireMock cuando existan dependencias HTTP externas) y de workers/mediadores (Wolverine + IHost).
+  pruebas unitarias (xUnit + NSubstitute), de integración API (WebApplicationFactory +
+  Testcontainers cuando haya infraestructura como Redis/RabbitMQ/SQL Server nativo +
+  WireMock cuando existan dependencias HTTP externas) y de workers/mediadores (Wolverine + IHost).
 
   Usa esta skill SIEMPRE que el usuario invoque:
   - /unit-testing → pruebas unitarias de servicios, handlers o domain logic
@@ -262,5 +263,5 @@ complejidad de setup que ralentiza los tests y oscurece su intención.
 - "¿Hay llamadas a APIs externas que necesiten ser mockeadas?"
 - "¿El proyecto usa **Wolverine** como message bus?"
 - "¿Hay repositorios que usan **SQL nativo** o **procedimientos almacenados**?"
-- "¿Necesita pruebas para infraestructura: **Redis**, **RabbitMQ**, **Key Vault**?"
+- "¿El proyecto **usa** Redis, RabbitMQ, Key Vault u otra infraestructura que deba estar disponible durante los tests?"
 - "¿Hay **middleware de excepciones** que se deba probar?"
