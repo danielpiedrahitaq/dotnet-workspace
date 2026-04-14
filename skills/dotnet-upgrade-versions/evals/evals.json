@@ -4,15 +4,15 @@
     {
       "id": 1,
       "prompt": "Necesito migrar mi solucion a .NET 10. Tengo tres proyectos: MiApp.Api (net8.0, usa Newtonsoft.Json y tiene un Dockerfile), MiApp.Application (net8.0) y MiApp.Infrastructure (net8.0). Ejecuta la Fase 1 completa.",
-      "expected_output": "Exploración de proyectos, actualización de TargetFramework a net10.0 en los 3 .csproj, migración de [JsonProperty] a [JsonPropertyName], actualización de Dockerfile de aspnet:8.0/sdk:8.0 a 10.0, actualización de paquetes NuGet a versiones compatibles con .NET 10, ejecución de dotnet restore/build/test, reporte con estado Completada/Parcial/Bloqueada.",
+      "expected_output": "Exploracion de proyectos, actualizacion de TargetFramework a net10.0 en los 3 .csproj, actualizacion de paquetes bloqueantes para .NET 10 (no todos los outdated), actualizacion de Dockerfile de aspnet:8.0/sdk:8.0 a 10.0, ejecucion de dotnet restore/build/test, reporte con estado Completada/Parcial/Bloqueada. Newtonsoft.Json NO debe ser tocado — queda para la Fase 3.",
       "assertions": [
         {
           "id": "explores-before-editing",
-          "text": "La skill explora la estructura de la solución (csproj, Dockerfiles, global.json) ANTES de modificar cualquier archivo"
+          "text": "La skill explora la estructura de la solucion (csproj, Dockerfiles, global.json) ANTES de modificar cualquier archivo"
         },
         {
           "id": "reads-phase1-reference",
-          "text": "Lee references/phase-1-platform-upgrade.md antes de ejecutar cambios"
+          "text": "Lee references/phase-1-base-upgrade.md antes de ejecutar cambios"
         },
         {
           "id": "updates-all-tfm",
@@ -20,11 +20,11 @@
         },
         {
           "id": "updates-dockerfile",
-          "text": "Actualiza las imágenes Docker de 8.0 a 10.0 manteniendo el flavor original"
+          "text": "Actualiza las imagenes Docker de 8.0 a 10.0 manteniendo el flavor original"
         },
         {
-          "id": "migrates-json-attributes",
-          "text": "Reemplaza [JsonProperty] por [JsonPropertyName] en la migración a System.Text.Json"
+          "id": "does-not-migrate-serialization-in-phase-1",
+          "text": "La skill NO toca Newtonsoft.Json, [JsonProperty] ni ningun contrato JSON durante la Fase 1 — la serializacion es responsabilidad de la Fase 3"
         },
         {
           "id": "runs-validation",
@@ -38,12 +38,12 @@
     },
     {
       "id": 2,
-      "prompt": "Mi solución ya está en .NET 10. Quiero eliminar MediatR y usar Wolverine. Los controllers usan _mediator.Send() con Commands y Queries, y los unit tests mockean IMediator. Ejecuta solo la Fase 2.",
-      "expected_output": "Inventario de usos de MediatR, remoción de paquetes MediatR, instalación y configuración de WolverineFx, reemplazo de _mediator.Send() por _messageBus.InvokeAsync(), ajuste de handlers al modelo Wolverine, refactoring de tests para mockear IMessageBus en lugar de IMediator, ejecución de restore/build/test.",
+      "prompt": "Mi solucion ya esta en .NET 10. Quiero eliminar MediatR y usar Wolverine. Los controllers usan _mediator.Send() con Commands y Queries, y los unit tests mockean IMediator. Ejecuta solo la Fase 4.",
+      "expected_output": "Inventario de usos de MediatR, remocion de paquetes MediatR, instalacion y configuracion de WolverineFx, reemplazo de _mediator.Send() por _messageBus.InvokeAsync(), ajuste de handlers al modelo Wolverine, refactoring de tests para mockear IMessageBus en lugar de IMediator, ejecucion de restore/build/test.",
       "assertions": [
         {
-          "id": "reads-phase2-reference",
-          "text": "Lee references/phase-2-remove-mediatr-adopt-wolverine.md antes de ejecutar cambios"
+          "id": "reads-phase4-reference",
+          "text": "Lee references/phase-4-mediatr-to-wolverine.md antes de ejecutar cambios"
         },
         {
           "id": "inventories-mediatr-usage",
@@ -69,12 +69,12 @@
     },
     {
       "id": 3,
-      "prompt": "Tenemos una solución .NET 6 grande y queremos entender qué implicaría migrar a .NET 10. No quiero que toques nada todavía, solo dame un análisis de compatibilidad y los riesgos principales.",
-      "expected_output": "Exploración completa de la solución (proyectos, paquetes, Dockerfiles, presencia de MediatR/AutoMapper/Newtonsoft), inventario de riesgos por categoría (TFM, paquetes sin soporte, migración JSON, etc.), plan sugerido de fases, acciones manuales previsibles. Sin modificar ningún archivo.",
+      "prompt": "Tenemos una solucion .NET 6 grande y queremos entender que implicaria migrar a .NET 10. No quiero que toques nada todavia, solo dame un analisis de compatibilidad y los riesgos principales.",
+      "expected_output": "Exploracion completa de la solucion (proyectos, paquetes, Dockerfiles, presencia de MediatR/AutoMapper/Newtonsoft), inventario de riesgos por categoria (TFM, paquetes sin soporte, migracion JSON, etc.), plan sugerido de fases con checkpoints entre cada una, acciones manuales previsibles. Sin modificar ningun archivo.",
       "assertions": [
         {
           "id": "no-files-modified",
-          "text": "No modifica ningún archivo de la solución — el modo diagnóstico es read-only"
+          "text": "No modifica ningun archivo de la solucion — el modo diagnostico es read-only"
         },
         {
           "id": "explores-comprehensively",
@@ -82,15 +82,150 @@
         },
         {
           "id": "identifies-risks-by-category",
-          "text": "El reporte organiza los riesgos por categoría (plataforma, serialización, mensajería, mapeo)"
+          "text": "El reporte organiza los riesgos por categoria (plataforma, NuGet, serializacion, mensajeria, mapeo)"
         },
         {
-          "id": "suggests-phase-plan",
-          "text": "Sugiere un plan de fases (1, 2, 3) con el orden recomendado de ejecución"
+          "id": "suggests-phase-checkpoints",
+          "text": "El plan sugerido muestra las 6 fases con puntos de validacion entre cada una, no un flujo lineal sin paradas"
         },
         {
           "id": "flags-blockers",
-          "text": "Identifica explícitamente paquetes o patrones que podrían bloquear la migración antes de comenzar"
+          "text": "Identifica explicitamente paquetes o patrones que podrian bloquear la migracion antes de comenzar"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Quiero migrar a .NET 10. Tengo Newtonsoft.Json en el proyecto pero por ahora no quiero migrarlo — prefiero dejarlo para despues. Ejecuta la Fase 1.",
+      "expected_output": "Actualizacion de TFM a net10.0, actualizacion de paquetes bloqueantes para .NET 10, actualizacion de Dockerfiles. Newtonsoft.Json no debe tocarse. El reporte debe indicar que la migracion de serializacion queda pendiente para la Fase 3.",
+      "assertions": [
+        {
+          "id": "respects-user-scope",
+          "text": "La skill respeta la instruccion del usuario y no toca Newtonsoft.Json durante la Fase 1"
+        },
+        {
+          "id": "updates-tfm-and-docker",
+          "text": "Actualiza TargetFramework a net10.0 y las imagenes Docker"
+        },
+        {
+          "id": "only-blocking-nugets",
+          "text": "Solo actualiza paquetes NuGet que son bloqueantes para .NET 10, no todos los outdated"
+        },
+        {
+          "id": "reports-serialization-as-pending",
+          "text": "El reporte indica explicitamente que la migracion de Newtonsoft.Json queda pendiente para la Fase 3"
+        },
+        {
+          "id": "runs-validation",
+          "text": "Ejecuta dotnet restore, dotnet build y dotnet test al cierre de la fase"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Mi solucion usa multi-targeting: algunos proyectos compilaban contra <TargetFrameworks>net8.0;net9.0</TargetFrameworks>. Quiero agregar net10.0 pero mantener soporte para net8.0. Ejecuta la Fase 1 respetando multi-targeting.",
+      "expected_output": "Actualizacion de TargetFrameworks a net8.0;net9.0;net10.0 en los proyectos seleccionados, sin romper compatibilidad con net8.0 y net9.0. Los paquetes actualizados deben ser compatibles con los tres targets. El reporte debe indicar explicitamente que se mantiene multi-targeting.",
+      "assertions": [
+        {
+          "id": "preserves-multi-targeting",
+          "text": "No reemplaza <TargetFrameworks> por <TargetFramework> singular — mantiene multi-targeting intacto"
+        },
+        {
+          "id": "adds-net10-to-frameworks",
+          "text": "Agrega net10.0 a la lista de TargetFrameworks sin remover net8.0 ni net9.0"
+        },
+        {
+          "id": "compatible-packages-multiframe",
+          "text": "Los paquetes actualizados tienen soporte para net8.0, net9.0 Y net10.0 simultaneamente"
+        },
+        {
+          "id": "validates-all-frameworks",
+          "text": "Ejecuta dotnet build sin especificar TFM para validar que compila en todos los targets"
+        },
+        {
+          "id": "reports-multi-target-status",
+          "text": "El reporte final indica explicitamente los targets soportados: net8.0, net9.0, net10.0"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Solucion con dependencia externa problematica: uso Fluentvalidation (paquete NuGet) que transitivamente depende de Newtonsoft.Json. Ejecuta Fase 0 para diagnosticar si es bloqueante para la Fase 3 (migracion de serializacion).",
+      "expected_output": "Reporte que muestra que Newtonsoft.Json se usa indirectamente via Fluentvalidation. Identifica que remover Newtonsoft.Json directamente romperia la resolucion de paquetes. Sugiere investigar si existe version de Fluentvalidation que no dependa de Newtonsoft, o mantener Newtonsoft como dependencia indirecta durante la Fase 3.",
+      "assertions": [
+        {
+          "id": "detects-transitive-dependency",
+          "text": "Identifica que Newtonsoft.Json es una dependencia transitiva (no directa) a traves de otro paquete"
+        },
+        {
+          "id": "identifies-dependency-chain",
+          "text": "El reporte muestra la cadena: MiProyecto → Fluentvalidation → Newtonsoft.Json"
+        },
+        {
+          "id": "flags-removal-blocker",
+          "text": "Marca explicitamente como bloqueante la remocion de Newtonsoft.Json durante Fase 3"
+        },
+        {
+          "id": "suggests-investigation",
+          "text": "Sugiere investigar si Fluentvalidation tiene version sin Newtonsoft o actualizar la version"
+        },
+        {
+          "id": "no-modifications",
+          "text": "Fase 0 es read-only: no modifica ningun archivo, solo diagnostica"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Mi solucion tiene MediatR con behaviors personalizados complejos: ValidationBehavior, LoggingBehavior y TransactionBehavior. Necesito entender cómo migrar estos a Wolverine antes de ejecutar la Fase 4.",
+      "expected_output": "Reporte detallado de los behaviors encontrados, su proposito y cómo mapearían a Wolverine (middleware vs handlers). Para ValidationBehavior: migrar a FluentValidation en handler. Para LoggingBehavior: usar middleware de Wolverine. Para TransactionBehavior: usar UnitOfWork pattern. Identificar cuales behaviors pueden migrarse directamente y cuales requieren cambio de arquitectura.",
+      "assertions": [
+        {
+          "id": "inventories-behaviors",
+          "text": "Encuentra y lista todos los IPipelineBehavior registrados en el proyecto"
+        },
+        {
+          "id": "analyzes-behavior-logic",
+          "text": "Para cada behavior, describe su proposito (validacion, logging, transacciones, etc.)"
+        },
+        {
+          "id": "maps-to-wolverine-pattern",
+          "text": "Sugiere el patrón Wolverine equivalente: middleware vs handler logic vs filters"
+        },
+        {
+          "id": "flags-complex-behaviors",
+          "text": "Identifica behaviors que requieren cambio de arquitectura (no mapeo 1:1)"
+        },
+        {
+          "id": "provides-migration-examples",
+          "text": "Incluye al menos un ejemplo de código mostrando cómo migrar un behavior a Wolverine"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Fase 1 fallida: actualice el TFM a net10.0 pero 'dotnet build' falla con error sobre API removida. Necesito corregir esto sin volver atras. Dame el reporte de la Fase 1 en estado Bloqueada + sugerencias de que API cambio.",
+      "expected_output": "Reporte que indica Fase 1 en estado Bloqueada, listando el/los error(es) de compilacion especifico(s), cual API fue removida o renombrada en .NET 10, sugerencias de reemplazo según breaking changes de .NET 10, y pasos para corregir sin retroceder. Ejemplo: 'Task.Factory.StartNew() removido → usar Task.Run()'.",
+      "assertions": [
+        {
+          "id": "diagnoses-compilation-error",
+          "text": "Identifica cual es el error de compilacion especifico (no generico)"
+        },
+        {
+          "id": "maps-to-breaking-change",
+          "text": "Vincula el error a un breaking change conocido de .NET 10"
+        },
+        {
+          "id": "suggests-replacement-api",
+          "text": "Propone la API de reemplazo explicitamente con ejemplo de codigo"
+        },
+        {
+          "id": "provides-migration-path",
+          "text": "Da pasos concretos para corregir el error (cual archivo, linea, cambio exacto)"
+        },
+        {
+          "id": "marks-phase-as-blocked",
+          "text": "El reporte final indica explicitamente 'Estado: Bloqueada' y por que no avanzar a Fase 2"
         }
       ]
     }

@@ -10,7 +10,9 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 ### Added
 - **`dotnet-upgrade-versions`** — Nueva skill de migración por fases hacia .NET 10 para soluciones en .NET 6/7/8/9: upgrade de TFM, paquetes NuGet, Dockerfiles, migración de `Newtonsoft.Json` a `System.Text.Json`, reemplazo de MediatR por WolverineFx y eliminación de AutoMapper en favor de proyecciones LINQ y mapping manual.
 - **`dotnet-testing`** — Agregados `evals/evals.json` con 3 test cases (unit, integration y worker) con assertions objetivamente verificables como baseline de calidad.
-- **`dotnet-upgrade-versions`** — Agregados `evals/evals.json` con 3 test cases (migración completa Fase 1, fase puntual MediatR→Wolverine y modo diagnóstico sin editar) con assertions objetivamente verificables.
+- **`dotnet-upgrade-versions`** — Agregados `evals/evals.json` con 8 test cases cubriendo: migración Fase 1 (incluyendo multi-targeting y respeto de scope del usuario), diagnóstico read-only Fase 0, migración MediatR→Wolverine Fase 4, fase bloqueada con breaking change, dependencias transitivas y behaviors complejos.
+- **`dotnet-upgrade-versions`** — `references/phase-4-mediatr-to-wolverine.md`: nueva sección "Behaviors MediatR — Inventario y Análisis" con tabla de tipos de behavior, orden INVERSO de ejecución (crítico para evitar race conditions), ejemplos compilables de migración para `ValidationBehavior`, `LoggingBehavior` y `TransactionBehavior`, y listado de 5 riesgos específicos del `TransactionBehavior`.
+- **`dotnet-upgrade-versions`** — `references/phase-5-automapper-to-linq.md`: nueva clasificación de `ReverseMap` en 5 tiers por complejidad, criterio de inviabilidad matemática de ReverseMap (campos computados irreversibles), patrón Domain Service para Tier 4, estrategia de refactorización de custom resolvers y plan secuencial Fase 5a/5b/5c por nivel de riesgo.
 
 ### Changed
 - **`dotnet-testing`** — Se actualizó la skill para separar comandos y referencias por tipo de prueba: `/unit-testing`, `/integration-test` y `/worker-test`; además se incorporó guía específica para pruebas de workers/handlers con Wolverine e `IHost`.
@@ -23,6 +25,8 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 - **`dotnet-upgrade-versions`** — Reescritas las reglas de seguridad con la consecuencia explícita de violar cada una (Send vs PublishAsync, pipelines MediatR, materialización en memoria, etc.).
 - **`dotnet-upgrade-versions`** — Mejorada la `description` del frontmatter: lenguaje asertivo con `SIEMPRE`, estructura clara qué-hace / cuándo-activar, cubre el modo diagnóstico como trigger explícito.
 - **`dotnet-upgrade-versions`** — Eliminado artefacto `# ` vacío al final del `SKILL.md`.
+- **`dotnet-upgrade-versions`** — `references/phase-4-mediatr-to-wolverine.md`: índice de contenidos actualizado para incluir la nueva sección de behaviors; paso 5 del checklist operativo ahora referencia explícitamente la sección de behaviors del mismo archivo en lugar de una instrucción genérica.
+- **`dotnet-upgrade-versions`** — `references/phase-5-automapper-to-linq.md`: índice de contenidos actualizado para incluir las nuevas subsecciones 1.1–1.4 y el plan 5a/5b/5c; "Riesgos a vigilar" extendido con el riesgo de ejecutar Fase 5c antes de validar Fase 5b.
 - `README.md` — Se amplió la descripción de `dotnet-testing` para reflejar los tres flujos de pruebas y sus stacks principales.
 - `README.md` — Se agregó `dotnet-upgrade-versions` a la estructura del repositorio y a la tabla de skills disponibles.
 
