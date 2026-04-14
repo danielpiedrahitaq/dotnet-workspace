@@ -4,6 +4,20 @@ Estas pruebas validan handlers de mensajes (Wolverine) o workers de background s
 procesan comandos y modifican estado en base de datos. A diferencia de los integration tests de
 API, aquí no hay HTTP — se invoca directamente el message bus.
 
+## Contenido
+
+- [Estructura de carpetas](#estructura-de-carpetas)
+- [Archivo .csproj](#archivo-csproj)
+- [IntegrationTestBuilder.cs](#integrationtestbuildercs)
+- [TestContextFixture.cs](#testcontextfixturecc)
+- [TestMediatorBase.cs](#testmediatorbasecs)
+- [DataProvider.cs](#dataprovidercs)
+- [Clase de test](#clase-de-test)
+- [Nota importante: scopes y cache de EF](#nota-importante-scopes-y-cache-de-ef)
+- [appsettings.json mínimo para tests](#appsettingsjson-mínimo-para-tests)
+
+---
+
 ## Estructura de carpetas
 
 ```

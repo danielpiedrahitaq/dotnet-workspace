@@ -1,5 +1,19 @@
 # Referencia: Pruebas de Integración API (/integration-test)
 
+## Contenido
+
+- [Estructura de carpetas](#estructura-de-carpetas)
+- [Archivo .csproj](#archivo-csproj)
+- [IntegrationTestBuilder.cs](#integrationtestbuildercs)
+- [TestContextFixture.cs](#testcontextfixturecc)
+- [TokenTestBuilder.cs](#tokentestbuildercs)
+- [DataProvider.cs](#dataprovidercs)
+- [Builder para Command/Request](#builder-para-commandrequest)
+- [Clase de test](#clase-de-test)
+- [Uso de WireMock (solo si hay APIs externas)](#uso-de-wiremock-solo-si-hay-apis-externas)
+
+---
+
 ## Estructura de carpetas
 
 ```

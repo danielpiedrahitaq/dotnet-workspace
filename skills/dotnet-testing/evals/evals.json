@@ -1,0 +1,86 @@
+{
+  "skill_name": "dotnet-testing",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/unit-testing Necesito pruebas unitarias para el servicio ActivacionService que tiene dos dependencias: IGenericRepository<Activacion> y IEmailService. El servicio tiene un método CrearActivacionAsync(InsertActivacionCommand command) que valida que no exista una activación con el mismo código, la guarda y envía un email de confirmación. Si ya existe una activación con ese código debe lanzar una excepción de negocio.",
+      "expected_output": "Archivo ActivacionServiceTests.cs con patrón AAA, mocks de IGenericRepository e IEmailService inyectados por constructor, mínimo 3 casos: creación exitosa, código duplicado lanza excepción, email se envía exactamente una vez. Builder ActivacionBuilder.cs si la entidad tiene más de 3 campos. Archivo .csproj con NSubstitute si el proyecto es nuevo.",
+      "assertions": [
+        {
+          "id": "constructor-injection",
+          "text": "El SUT (ActivacionService) se instancia en el constructor del test con los mocks inyectados, no se llama como clase estática"
+        },
+        {
+          "id": "three-cases-minimum",
+          "text": "Existen al menos 3 métodos de test: caso exitoso, caso de código duplicado, y verificación de envío de email"
+        },
+        {
+          "id": "aaa-pattern",
+          "text": "Cada test tiene las secciones // Arrange, // Act, // Assert claramente separadas"
+        },
+        {
+          "id": "naming-convention",
+          "text": "Los métodos de test siguen el patrón [Accion]_[Contexto]_[ResultadoEsperado]"
+        },
+        {
+          "id": "nsubstitute-usage",
+          "text": "Usa Substitute.For<T>() para crear mocks y .Received(n) para verificar llamadas"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/integration-test Genera pruebas de integración para el controlador PolizasController que expone GET /api/polizas/{id} y POST /api/polizas. La API usa JWT Bearer con roles. No hay llamadas a APIs externas. El proyecto ya usa ApplicationDbContext con EF Core.",
+      "expected_output": "Archivos: IntegrationTestBuilder.cs (WebApplicationFactory con InMemory DB, sin WireMock), TestContextFixture.cs, TokenTestBuilder.cs, DataProvider.cs con datos seed, InsertPolizaCommandBuilder.cs, PolizasControllerTests.cs con casos GET exitoso/no encontrado y POST válido/inválido. Sin referencia a WireMock.Net en el .csproj.",
+      "assertions": [
+        {
+          "id": "no-wiremock",
+          "text": "No incluye WireMock.Net en el .csproj ni en el código, dado que no hay APIs HTTP externas"
+        },
+        {
+          "id": "jwt-handling",
+          "text": "Genera TokenTestBuilder.cs con clave HMAC y configura la sobreescritura de JWT en ambiente Testing"
+        },
+        {
+          "id": "inmemory-guid",
+          "text": "IntegrationTestBuilder usa Guid.NewGuid() para el nombre de la InMemory database"
+        },
+        {
+          "id": "four-test-cases",
+          "text": "Incluye al menos 4 tests: GET existente (OK), GET no existente (NotFound), POST válido (OK/Created), POST inválido (BadRequest)"
+        },
+        {
+          "id": "iclassfixture",
+          "text": "La clase de test implementa IClassFixture<TestContextFixture>"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/worker-test Necesito pruebas para el worker VencimientoPolizasHandler que procesa el comando ProcesarVencimientosCommand(DateTime fecha). El handler busca pólizas cuya FechaFin sea menor o igual a la fecha recibida y estado 'A', les cambia el estado a 'V' y el campo Activa a 0. Usa Wolverine como message bus y IGenericRepository<Poliza>.",
+      "expected_output": "Archivos: IntegrationTestBuilder.cs (IHost con Wolverine, InMemory DB), TestContextFixture.cs (IAsyncLifetime), TestMediatorBase.cs, DataProvider.cs con al menos una póliza vencida y una vigente, VencimientoPolizasHandlerTests.cs con 3 casos: póliza vencida cambia estado, póliza vigente no cambia, sin entidades que califiquen no lanza excepción. Dos scopes separados para leer estado antes y después.",
+      "assertions": [
+        {
+          "id": "iasynclifetime",
+          "text": "TestContextFixture implementa IAsyncLifetime con StartAsync/StopAsync"
+        },
+        {
+          "id": "dual-scope",
+          "text": "Los tests usan scopes separados para leer el estado antes y después de invocar el bus"
+        },
+        {
+          "id": "wolverine-invoke",
+          "text": "El comando se invoca con Bus!.InvokeAsync(command)"
+        },
+        {
+          "id": "seed-data-realistic",
+          "text": "DataProvider incluye al menos una entidad que SÍ debe procesarse y una que NO debe procesarse"
+        },
+        {
+          "id": "no-aspnet-mvc-testing",
+          "text": "El .csproj NO incluye Microsoft.AspNetCore.Mvc.Testing, ya que los worker tests no usan WebApplicationFactory"
+        }
+      ]
+    }
+  ]
+}

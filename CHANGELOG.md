@@ -9,10 +9,20 @@ El formato sigue la convención [Keep a Changelog](https://keepachangelog.com/es
 
 ### Added
 - **`dotnet-upgrade-versions`** — Nueva skill de migración por fases hacia .NET 10 para soluciones en .NET 6/7/8/9: upgrade de TFM, paquetes NuGet, Dockerfiles, migración de `Newtonsoft.Json` a `System.Text.Json`, reemplazo de MediatR por WolverineFx y eliminación de AutoMapper en favor de proyecciones LINQ y mapping manual.
+- **`dotnet-testing`** — Agregados `evals/evals.json` con 3 test cases (unit, integration y worker) con assertions objetivamente verificables como baseline de calidad.
+- **`dotnet-upgrade-versions`** — Agregados `evals/evals.json` con 3 test cases (migración completa Fase 1, fase puntual MediatR→Wolverine y modo diagnóstico sin editar) con assertions objetivamente verificables.
 
 ### Changed
 - **`dotnet-testing`** — Se actualizó la skill para separar comandos y referencias por tipo de prueba: `/unit-testing`, `/integration-test` y `/worker-test`; además se incorporó guía específica para pruebas de workers/handlers con Wolverine e `IHost`.
 - **`dotnet-testing`** — Se ajustó la guía de integración para que dependencias HTTP externas usen exclusivamente `WireMock.Net`, evitando recomendar stubs HTTP manuales o clientes fake.
+- **`dotnet-testing`** — Corregida inconsistencia en tabla de paquetes NuGet: `/worker-test` no requiere `Microsoft.AspNetCore.Mvc.Testing` (ahora alineado con el `.csproj` de la referencia).
+- **`dotnet-testing`** — Corregido template genérico de clase de test en `references/unit-testing.md`: el SUT ahora se instancia por constructor con mocks inyectados en lugar de una llamada estática.
+- **`dotnet-testing`** — Expandido el checklist de calidad en `SKILL.md` con una línea de razonamiento por cada ítem; reescrita la sección WireMock para explicar por qué es el mecanismo exclusivo para dependencias HTTP.
+- **`dotnet-testing`** — Agregados TOC al inicio de `references/integration-test.md` (440 líneas) y `references/worker-test.md` (359 líneas).
+- **`dotnet-upgrade-versions`** — Eliminadas las secciones `## Fase 1/2/3` del `SKILL.md` que duplicaban los checklists operativos ya definidos en las referencias; el mapa de fases pasa a ser el punto de entrada lean hacia cada referencia.
+- **`dotnet-upgrade-versions`** — Reescritas las reglas de seguridad con la consecuencia explícita de violar cada una (Send vs PublishAsync, pipelines MediatR, materialización en memoria, etc.).
+- **`dotnet-upgrade-versions`** — Mejorada la `description` del frontmatter: lenguaje asertivo con `SIEMPRE`, estructura clara qué-hace / cuándo-activar, cubre el modo diagnóstico como trigger explícito.
+- **`dotnet-upgrade-versions`** — Eliminado artefacto `# ` vacío al final del `SKILL.md`.
 - `README.md` — Se amplió la descripción de `dotnet-testing` para reflejar los tres flujos de pruebas y sus stacks principales.
 - `README.md` — Se agregó `dotnet-upgrade-versions` a la estructura del repositorio y a la tabla de skills disponibles.
 

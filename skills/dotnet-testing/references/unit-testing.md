@@ -44,6 +44,11 @@
 
 ## Patrón: clase de test
 
+La clase bajo prueba (SUT) se instancia en el constructor del test inyectando los mocks. Esto
+refleja exactamente cómo funciona el DI en producción y es el patrón estándar con NSubstitute.
+Si la clase es estática (como un helper o generador), llámala directamente sin instanciar — ver
+ejemplo real al final de este archivo.
+
 ```csharp
 namespace [App].[Capa].Tests.[Feature];
 
@@ -51,11 +56,14 @@ public class [NombreClase]Tests
 {
     private readonly I[Dependencia1] _[dependencia1]Mock;
     private readonly I[Dependencia2] _[dependencia2]Mock;
+    private readonly [NombreClase] _sut;
 
     public [NombreClase]Tests()
     {
         _[dependencia1]Mock = Substitute.For<I[Dependencia1]>();
         _[dependencia2]Mock = Substitute.For<I[Dependencia2]>();
+        // Instanciar el SUT inyectando los mocks, igual que lo hace el DI container
+        _sut = new [NombreClase](_[dependencia1]Mock, _[dependencia2]Mock);
     }
 
     [Fact]
@@ -66,7 +74,7 @@ public class [NombreClase]Tests
             .Returns(Task.FromResult([valorRetorno]));
 
         // Act
-        var result = await [ClaseAProbar].[MetodoAProbar](_[dependencia1]Mock);
+        var result = await _sut.[MetodoAProbar]([param]);
 
         // Assert
         Assert.Equal([esperado], result);
@@ -81,7 +89,7 @@ public class [NombreClase]Tests
             .Returns(true, false); // primera llamada true (colisión), segunda false (libre)
 
         // Act
-        var result = await [ClaseAProbar].[MetodoAProbar](_[dependencia1]Mock);
+        var result = await _sut.[MetodoAProbar]([param]);
 
         // Assert
         await _[dependencia1]Mock.Received(2).[Metodo](Arg.Any<[Tipo]>());
@@ -95,7 +103,7 @@ public class [NombreClase]Tests
             .Returns(false);
 
         // Act
-        var result = await [ClaseAProbar].[MetodoAProbar](_[dependencia1]Mock);
+        var result = await _sut.[MetodoAProbar]([param]);
 
         // Assert
         Assert.Equal("[esperado]", result);

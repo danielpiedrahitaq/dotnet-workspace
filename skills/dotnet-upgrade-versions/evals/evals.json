@@ -1,0 +1,98 @@
+{
+  "skill_name": "dotnet-upgrade-versions",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Necesito migrar mi solucion a .NET 10. Tengo tres proyectos: MiApp.Api (net8.0, usa Newtonsoft.Json y tiene un Dockerfile), MiApp.Application (net8.0) y MiApp.Infrastructure (net8.0). Ejecuta la Fase 1 completa.",
+      "expected_output": "Exploración de proyectos, actualización de TargetFramework a net10.0 en los 3 .csproj, migración de [JsonProperty] a [JsonPropertyName], actualización de Dockerfile de aspnet:8.0/sdk:8.0 a 10.0, actualización de paquetes NuGet a versiones compatibles con .NET 10, ejecución de dotnet restore/build/test, reporte con estado Completada/Parcial/Bloqueada.",
+      "assertions": [
+        {
+          "id": "explores-before-editing",
+          "text": "La skill explora la estructura de la solución (csproj, Dockerfiles, global.json) ANTES de modificar cualquier archivo"
+        },
+        {
+          "id": "reads-phase1-reference",
+          "text": "Lee references/phase-1-platform-upgrade.md antes de ejecutar cambios"
+        },
+        {
+          "id": "updates-all-tfm",
+          "text": "Actualiza el TargetFramework a net10.0 en los 3 proyectos, no solo en uno"
+        },
+        {
+          "id": "updates-dockerfile",
+          "text": "Actualiza las imágenes Docker de 8.0 a 10.0 manteniendo el flavor original"
+        },
+        {
+          "id": "migrates-json-attributes",
+          "text": "Reemplaza [JsonProperty] por [JsonPropertyName] en la migración a System.Text.Json"
+        },
+        {
+          "id": "runs-validation",
+          "text": "Ejecuta dotnet restore, dotnet build y dotnet test al cierre de la fase"
+        },
+        {
+          "id": "delivers-report",
+          "text": "El reporte final incluye: archivos modificados, resultado de validaciones, bloqueos y estado de la fase"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Mi solución ya está en .NET 10. Quiero eliminar MediatR y usar Wolverine. Los controllers usan _mediator.Send() con Commands y Queries, y los unit tests mockean IMediator. Ejecuta solo la Fase 2.",
+      "expected_output": "Inventario de usos de MediatR, remoción de paquetes MediatR, instalación y configuración de WolverineFx, reemplazo de _mediator.Send() por _messageBus.InvokeAsync(), ajuste de handlers al modelo Wolverine, refactoring de tests para mockear IMessageBus en lugar de IMediator, ejecución de restore/build/test.",
+      "assertions": [
+        {
+          "id": "reads-phase2-reference",
+          "text": "Lee references/phase-2-remove-mediatr-adopt-wolverine.md antes de ejecutar cambios"
+        },
+        {
+          "id": "inventories-mediatr-usage",
+          "text": "Busca y lista todos los usos de IMediator, ISender, IRequestHandler antes de modificar"
+        },
+        {
+          "id": "correct-method-mapping",
+          "text": "Reemplaza _mediator.Send() por _messageBus.InvokeAsync() (no por PublishAsync()) cuando se espera respuesta del handler"
+        },
+        {
+          "id": "removes-mediatr-packages",
+          "text": "Elimina tanto MediatR como MediatR.Extensions.Microsoft.DependencyInjection del/los csproj"
+        },
+        {
+          "id": "refactors-tests",
+          "text": "Actualiza los unit tests para mockear IMessageBus en lugar de IMediator"
+        },
+        {
+          "id": "no-prereleases",
+          "text": "Los paquetes de WolverineFx agregados son versiones estables, no prerelease"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Tenemos una solución .NET 6 grande y queremos entender qué implicaría migrar a .NET 10. No quiero que toques nada todavía, solo dame un análisis de compatibilidad y los riesgos principales.",
+      "expected_output": "Exploración completa de la solución (proyectos, paquetes, Dockerfiles, presencia de MediatR/AutoMapper/Newtonsoft), inventario de riesgos por categoría (TFM, paquetes sin soporte, migración JSON, etc.), plan sugerido de fases, acciones manuales previsibles. Sin modificar ningún archivo.",
+      "assertions": [
+        {
+          "id": "no-files-modified",
+          "text": "No modifica ningún archivo de la solución — el modo diagnóstico es read-only"
+        },
+        {
+          "id": "explores-comprehensively",
+          "text": "Busca los indicadores clave: net6.0 en csproj, Newtonsoft.Json, MediatR, AutoMapper, Dockerfiles, global.json"
+        },
+        {
+          "id": "identifies-risks-by-category",
+          "text": "El reporte organiza los riesgos por categoría (plataforma, serialización, mensajería, mapeo)"
+        },
+        {
+          "id": "suggests-phase-plan",
+          "text": "Sugiere un plan de fases (1, 2, 3) con el orden recomendado de ejecución"
+        },
+        {
+          "id": "flags-blockers",
+          "text": "Identifica explícitamente paquetes o patrones que podrían bloquear la migración antes de comenzar"
+        }
+      ]
+    }
+  ]
+}

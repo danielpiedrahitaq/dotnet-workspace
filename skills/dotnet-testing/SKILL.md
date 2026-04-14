@@ -88,20 +88,28 @@ Data:        DataProvider.cs            (métodos estáticos async)
 |---|---|
 | `/unit-testing` | `NSubstitute` 5.3.0 |
 | `/integration-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3, `WireMock.Net` 1.6.6 (solo si hay HTTP clients) |
-| `/worker-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3 |
+| `/worker-test` | `Microsoft.EntityFrameworkCore.InMemory` 10.0.3 |
 
 ---
 
 ## Checklist de calidad (verificar antes de entregar)
 
-- [ ] Todos los tests siguen patrón **AAA** (Arrange / Act / Assert)
-- [ ] Nombres descriptivos: `[Accion]_[Contexto]_[ResultadoEsperado]`
-- [ ] Mínimo **3 casos** por clase: éxito, error de validación, caso borde
-- [ ] Builders tienen **valores por defecto válidos** en el constructor
-- [ ] DataProvider con **datos realistas** (no strings vacíos ni GUIDs aleatorios)
-- [ ] Tests **independientes entre sí** (sin dependencias de estado compartido)
-- [ ] InMemory DB usa siempre una instancia con `Guid.NewGuid()` para aislamiento
-- [ ] El ambiente "Testing" nunca afecta producción
+- [ ] Todos los tests siguen patrón **AAA** (Arrange / Act / Assert) — la separación explícita de
+  secciones hace que el test sea legible como especificación y facilita diagnosticar fallas
+- [ ] Nombres descriptivos: `[Accion]_[Contexto]_[ResultadoEsperado]` — un test que falla debe
+  comunicar exactamente qué rompió sin necesidad de leer el cuerpo
+- [ ] Mínimo **3 casos** por clase: éxito, error de validación, caso borde — un solo happy path
+  no valida comportamiento real; los errores de validación y bordes son donde el código falla en prod
+- [ ] Builders tienen **valores por defecto válidos** en el constructor — si el builder requiere
+  configuración manual para compilar, cualquier test nuevo se vuelve frágil desde el inicio
+- [ ] DataProvider con **datos realistas** (no strings vacíos ni GUIDs aleatorios) — los datos
+  de seed deben representar escenarios reales para que los asserts tengan sentido de negocio
+- [ ] Tests **independientes entre sí** (sin dependencias de estado compartido) — si un test
+  depende del orden de ejecución, las fallas son no deterministas y difíciles de reproducir
+- [ ] InMemory DB usa `Guid.NewGuid()` por instancia de `WebApplicationFactory` — garantiza
+  que cada corrida del test parte de un estado limpio sin interferencia entre tests paralelos
+- [ ] El ambiente "Testing" nunca afecta producción — la sobreescritura de JWT y DbContext
+  debe estar condicionada al environment para evitar filtrar configuración de test a prod
 - [ ] Si es proyecto nuevo: incluir archivo `.csproj` completo
 
 ---
@@ -113,10 +121,14 @@ Incluye `WireMock.Net` **solo si** encuentras en el código fuente:
 - Llamadas a APIs externas configuradas en `appsettings.json`
 - Clases que terminan en `Client`, `Gateway`, `Proxy`, o `HttpService`
 
-Si hay dependencias HTTP externas, **usa WireMock.Net como mecanismo exclusivo** para simularlas en integration tests.
-No recomiendes ni generes stubs HTTP manuales, clientes fake, ni reemplazos ad-hoc para ese escenario.
+Si hay dependencias HTTP externas, usa WireMock.Net como mecanismo exclusivo para simularlas.
+La razón: WireMock levanta un servidor HTTP real en memoria, lo que significa que el código bajo
+prueba ejerce exactamente el mismo stack de serialización, headers y retry logic que en producción.
+Los stubs manuales o clientes fake omiten ese stack y dan falsa confianza — el test pasa pero el
+código real puede fallar con un servidor real.
 
-Si no hay dependencias HTTP externas, **no incluyas** WireMock — mantén el proyecto simple.
+Si no hay dependencias HTTP externas, no incluyas WireMock — cada dependencia innecesaria es
+complejidad de setup que ralentiza los tests y oscurece su intención.
 
 ---
 
