@@ -1,80 +1,62 @@
 # Referencia: Configuración de Infraestructura en IntegrationTestBuilder
 
-**Importante**: Esto NO es crear tests para la infraestructura.
-Es reemplazar dependencias reales con versiones de testing en el contenedor DI.
+**Aclaración importante**: Esto **NO es crear tests para la infraestructura**.
+Es **reemplazar dependencias reales con versiones de testing** en el contenedor DI.
+
+**Por ejemplo**: No estamos probando que Redis funcione. Estamos configurando Redis en el contenedor para que los tests puedan ejecutar operaciones de caché sin tocar el servicio real.
 
 ---
 
-## Visión general
+## Estrategia recomendada: Testcontainers ⭐
 
-En integration tests, necesitas que Redis, RabbitMQ, Key Vault, etc. estén disponibles pero
-**sin tocar los servicios reales**. Hay tres opciones:
+Levanta contenedores Docker locales efímeros. **Sin credenciales externas que gestionar**, reproducible, limpieza automática.
 
-| Opción | Realismo | Velocidad | Requisitos |
-|---|---|---|---|
-| **Testcontainers** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | Docker instalado |
-| **Servicios externos** | ⭐⭐⭐⭐ | ⭐⭐ | Internet + credenciales |
-| **Fakes/Mocks** | ⭐⭐ | ⭐⭐⭐⭐ | Ninguno |
+| Aspecto | Testcontainers |
+|---|---|
+| **Realismo** | ⭐⭐⭐⭐⭐ (contenedores reales) |
+| **Velocidad** | ⭐⭐⭐ (startup de Docker ~3-5s) |
+| **Requisitos** | Docker instalado |
+| **Credenciales** | ❌ Ninguna |
+| **Recomendación** | ✅ Para todos los proyectos empresariales |
 
 ---
 
-## Patrón base: Extensión Helper
+## Si NO puedes usar Testcontainers
 
-Crear una extensión reutilizable en el proyecto de tests:
+Si Docker no está disponible (caso muy raro):
+- **Fakes/Mocks** → Ultrarrápido, no valida comportamiento real
+- **Servicios externos** → No recomendado (requiere credenciales, dependencia de internet)
+
+---
+
+## Patrón base: Configuración con Testcontainers
+
+En **IntegrationTestBuilder.cs**, reemplazar servicios reales con contenedores:
 
 ```csharp
-public static class TestInfrastructureExtensions
+protected override IHost CreateHost(IHostBuilder builder)
 {
-    public static IServiceCollection ConfigureTestInfrastructure(
-        this IServiceCollection services,
-        TestInfrastructureMode mode = TestInfrastructureMode.Testcontainers)
+    builder.ConfigureServices(services =>
     {
-        switch (mode)
-        {
-            case TestInfrastructureMode.Testcontainers:
-                ConfigureWithTestcontainers(services);
-                break;
-            case TestInfrastructureMode.External:
-                ConfigureWithExternalServices(services);
-                break;
-            case TestInfrastructureMode.Fakes:
-                ConfigureWithFakes(services);
-                break;
-        }
-        return services;
-    }
+        // Reemplazar RabbitMQ
+        ConfigureRabbitMQWithTestcontainer(services);
+        
+        // Reemplazar Redis
+        ConfigureRedisWithTestcontainer(services);
+        
+        // Reemplazar SQL Server (si hay SQL nativo)
+        ConfigureSqlServerWithTestcontainer(services);
+    });
 
-    private static void ConfigureWithTestcontainers(IServiceCollection services)
-    {
-        // Implementación con Testcontainers
-    }
-
-    private static void ConfigureWithExternalServices(IServiceCollection services)
-    {
-        // Implementación con servicios externos
-    }
-
-    private static void ConfigureWithFakes(IServiceCollection services)
-    {
-        // Implementación con fakes
-    }
-}
-
-public enum TestInfrastructureMode
-{
-    Testcontainers,   // Recomendado
-    External,         // Fallback
-    Fakes             // Solo si es necesario
+    return base.CreateHost(builder);
 }
 ```
 
-**En IntegrationTestBuilder**:
-```csharp
-builder.ConfigureServices((context, services) =>
-{
-    services.ConfigureTestInfrastructure(TestInfrastructureMode.Testcontainers);
-});
-```
+Este patrón:
+1. Detecta los servicios registrados en DI
+2. Los remueve
+3. Registra nuevamente usando contenedores locales
+4. Los contenedores se crean una sola vez y se limpian al finalizar
 
 ---
 
@@ -230,86 +212,7 @@ public async ValueAsync DisposeAsync()
 
 ---
 
-## Opción 2: Servicios externos (Fallback)
-
-Si Testcontainers no es viable, usar proveedores gratuitos de testing.
-
-### RabbitMQ con CloudAMQP
-
-CloudAMQP ofrece un tier gratuito para testing.
-
-```csharp
-private void ConfigureRabbitMQForTesting(IServiceCollection services)
-{
-    // Remover servicio existente
-    var descriptor = services.FirstOrDefault(d => 
-        d.ServiceType == typeof(IConnection));
-    if (descriptor != null)
-        services.Remove(descriptor);
-
-    // IMPORTANTE: Reemplaza con tus credenciales de CloudAMQP
-    var factory = new ConnectionFactory
-    {
-        HostName = "YOUR_TEST_RABBITMQ_HOST",     // ej: "toucan.lmq.cloudamqp.com"
-        UserName = "YOUR_TEST_USERNAME",           // ej: "rsvygfyd"
-        Password = "YOUR_TEST_PASSWORD",           // ej: "r4O8wLhG6Yf6rLbOI4hMBvdY9yYqoG8p"
-        Port = 5672,
-        VirtualHost = "YOUR_TEST_VHOST",          // ej: "rsvygfyd"
-        AutomaticRecoveryEnabled = true,
-        RequestedConnectionTimeout = TimeSpan.FromSeconds(5),
-        RequestedHeartbeat = TimeSpan.FromSeconds(10)
-    };
-
-    services.AddSingleton<IConnection>(provider =>
-    {
-        try
-        {
-            var connection = factory.CreateConnectionAsync("TestConnection");
-            connection.Wait(TimeSpan.FromSeconds(10));
-            return connection.Result;
-        }
-        catch (TimeoutException)
-        {
-            throw new InvalidOperationException(
-                "Timeout al conectar a RabbitMQ. Verifica que las credenciales en " +
-                "ConfigureRabbitMQForTesting sean válidas y que la instancia esté disponible.");
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                "No se pudo conectar a RabbitMQ. Crea una cuenta en CloudAMQP (tier gratuito) " +
-                "y reemplaza las credenciales placeholder en ConfigureRabbitMQForTesting.",
-                ex);
-        }
-    });
-}
-```
-
-### Redis con Redis Labs
-
-Redis Labs ofrece instancias gratuitas en la nube.
-
-```csharp
-private void ConfigureRedisForTesting(IServiceCollection services)
-{
-    var descriptor = services.FirstOrDefault(d => 
-        d.ServiceType == typeof(IDistributedCache));
-    if (descriptor != null)
-        services.Remove(descriptor);
-
-    // IMPORTANTE: Reemplaza con tu cadena de conexión de Redis Labs
-    services.AddStackExchangeRedisCache(options =>
-    {
-        // ej: "redis-17269.c258.us-east-1-4.ec2.cloud.redislabs.com:17269,password=wzIRwelL2l9Xg8agdKmYntuk6btcKCfm"
-        options.Configuration = "YOUR_REDIS_CONNECTION_STRING";
-        options.InstanceName = "test_";
-    });
-}
-```
-
----
-
-## Opción 3: Mocks/Fakes (Solo si es necesario)
+## Alternativa (solo si Docker no está disponible): Mocks/Fakes
 
 Para tests ultrarrápidos sin dependencias externas. Nota: no valida serialización ni comportamiento real.
 
@@ -411,12 +314,12 @@ if (!app.Environment.IsEnvironment("Testing"))
 ## Resumen: Cuándo usar cada opción
 
 ```
-┌─ ¿Puedes instalar Docker?
-│  ├─ Sí → Testcontainers (⭐ Recomendado)
-│  └─ No → Servicios externos (fallback)
+¿Docker está disponible?
+├─ SÍ (99% de casos) → ✅ Testcontainers
+│   • Local: Docker Desktop
+│   • CI/CD: GitHub Actions, GitLab CI, Jenkins, etc. (todos lo soportan)
 │
-└─ ¿Solo necesitas tests rápidos sin validar infraestructura real?
-   └─ Sí → Fakes/Mocks (solo para CICD rápido)
+└─ NO (caso muy raro) → Fakes/Mocks solo para tests ultrarrápidos
 ```
 
-**Preferencia**: Testcontainers > Servicios externos > Fakes
+**Recomendación**: Usa Testcontainers. Es el estándar en testing empresarial moderno.

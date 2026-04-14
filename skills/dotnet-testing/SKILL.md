@@ -126,24 +126,33 @@ El feedback real muestra que **no todos los proyectos necesitan `TokenTestBuilde
 
 ## 🔌 Configuración de Infraestructura en IntegrationTestBuilder
 
-**Lee `references/infrastructure-config.md` para patrones completos.**
+⚠️ **Aclaración importante**: Esto **NO es crear tests para la infraestructura**. Es **configurar dependencias reales en el contenedor DI** para que los integration tests funcionen.
 
-En proyectos empresariales reales, los integration tests necesitan acceso a infraestructura:
-- **RabbitMQ / Wolverine message bus** → configurar conexión falsa o contenedor
-- **Redis** → configurar en lugar de conexión real
-- **Key Vault** → mockear o usar valores de test
-- **ValidateOnStart en IOptions** → bypass en ambiente "Testing"
-
-**Patrón recomendado: Testcontainers** (levanta contenedores efímeros durante tests)
+**Estrategia recomendada: Testcontainers** (levanta contenedores Docker locales, sin credenciales, limpieza automática)
 
 ```csharp
 // En IntegrationTestBuilder.ConfigureServices:
 services.ConfigureTestInfrastructure(TestInfrastructureMode.Testcontainers);
 ```
 
-**Patrón fallback: Servicios externos** (si Testcontainers no es viable)
+Esto reemplaza automáticamente:
+- **RabbitMQ** → contenedor local `rabbitmq:4-management-alpine`
+- **Redis** → contenedor local `redis:7-alpine`
+- **SQL Server** → contenedor local `mcr.microsoft.com/mssql/server:2022-latest`
 
-Las credenciales de test deben ser placeholders comentados — el usuario reemplaza con sus valores.
+**Ventajas**: Sin credenciales externas, reproducible, rápido, funciona en CI/CD
+
+**Paquetes NuGet necesarios**:
+```xml
+<PackageReference Include="Testcontainers" Version="3.7.0" />
+<PackageReference Include="Testcontainers.RabbitMq" Version="3.7.0" />
+<PackageReference Include="Testcontainers.Redis" Version="3.7.0" />
+<PackageReference Include="Testcontainers.SqlServer" Version="3.7.0" />
+```
+
+**Requisito**: Docker instalado localmente (disponible en casi todos lados, incluso en CI/CD como GitHub Actions).
+
+**Lee `references/infrastructure-config.md`** para patrones detallados y setup completo.
 
 ---
 
