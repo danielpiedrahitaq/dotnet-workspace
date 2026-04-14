@@ -81,6 +81,56 @@
           "text": "El .csproj NO incluye Microsoft.AspNetCore.Mvc.Testing, ya que los worker tests no usan WebApplicationFactory"
         }
       ]
+    },
+    {
+      "id": 4,
+      "prompt": "Tengo un proyecto con Wolverine y un AuthenticationHandler custom para testing ya existente en la rama Testing. Necesito tests de integración que prueben un endpoint que usa IMessageBus para procesar un comando. ¿Cuál es la estrategia recomendada para autenticación? ¿Debo usar TokenTestBuilder o mejor extender el AuthHandler custom?",
+      "expected_output": "Respuesta que: 1) Reconoce que AuthenticationHandler custom ya existe y NO recomienda TokenTestBuilder, 2) Sugiere usar/extender el CustomAuthHandlerTest existente, 3) Explica por qué es más simple que crear TokenTestBuilder adicional, 4) Confirma que es la opción recomendada para este caso, 5) Menciona referencias a authentication-strategy.md.",
+      "assertions": [
+        {
+          "id": "auth-strategy-not-tokenbuilder",
+          "text": "La respuesta NO recomienda TokenTestBuilder como opción principal, reconoce que existe auth custom"
+        },
+        {
+          "id": "extend-existing",
+          "text": "Sugiere extender/reutilizar el CustomAuthHandlerTest existente en lugar de crear alternativa nueva"
+        },
+        {
+          "id": "simplicity",
+          "text": "Explica que usar auth custom existente es más simple que TokenTestBuilder para este proyecto"
+        },
+        {
+          "id": "references-guide",
+          "text": "Menciona o referencia la matriz de decisión de autenticación en la skill"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Tengo un repositorio VacanteRepository que usa `context.Database.ExecuteSql()` para llamar a procedimientos almacenados. Los tests con EF Core InMemory fallan silenciosamente. ¿Qué estrategia de testing es mejor? ¿Puedo usar InMemory o necesito algo más?",
+      "expected_output": "Respuesta que: 1) Advierte explícitamente que InMemory NO soporta SQL nativo/stored procs, 2) Recomienda Testcontainers.SqlServer como opción principal, 3) Menciona alternativas (SQLite in-memory, repositorio fake), 4) Incluye ejemplo de setup con Testcontainers, 5) Advierte sobre credenciales placeholder si usa servicios externos, 6) Referencia database-strategies.md.",
+      "assertions": [
+        {
+          "id": "warns-inmemory-limitation",
+          "text": "Advierte claramente que EF InMemory NO funciona con SqlQuery, ExecuteSql o stored procs"
+        },
+        {
+          "id": "recommends-testcontainers",
+          "text": "Recomienda Testcontainers.SqlServer como estrategia principal para SQL nativo"
+        },
+        {
+          "id": "includes-alternatives",
+          "text": "Menciona al menos 2 alternativas: SQLite in-memory y repositorio fake"
+        },
+        {
+          "id": "example-code",
+          "text": "Incluye ejemplo de código de setup con contenedor (aunque sea esquelético)"
+        },
+        {
+          "id": "references-guide",
+          "text": "Menciona o referencia la guía de estrategias de base de datos"
+        }
+      ]
     }
   ]
 }

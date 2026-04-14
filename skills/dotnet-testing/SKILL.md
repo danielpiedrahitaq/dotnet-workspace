@@ -34,6 +34,12 @@ Lee el archivo de referencia correspondiente al tipo de prueba **antes** de gene
 - `/integration-test` → lee `references/integration-test.md`
 - `/worker-test` → lee `references/worker-test.md`
 
+Para temas de infraestructura o decisiones complejas, consulta estas referencias adicionales:
+- `references/authentication-strategy.md` — matriz de decisión para autenticación
+- `references/infrastructure-config.md` — configurar Redis, RabbitMQ, Key Vault, etc.
+- `references/wolverine-guide.md` — detalles específicos de Wolverine en tests
+- `references/database-strategies.md` — EF InMemory vs Testcontainers vs alternativas
+
 ---
 
 ## Qué explorar en el código fuente
@@ -46,9 +52,13 @@ Antes de generar, busca:
 | Commands/Queries (`*Command.cs`, `*Query.cs`) | Saber qué probar en unit/worker tests |
 | Controllers (`*Controller.cs`) | Definir rutas y DTOs en integration tests |
 | DbContext (`*Context.cs`) | Nombre real para reemplazar con InMemory |
-| `Program.cs` | Entender configuración de DI y autenticación JWT |
-| Clientes HTTP (`IHttpClientFactory`, `HttpClient`) | Saber si debes integrar WireMock |
-| Repositorios (`IGenericRepository<T>`, `ITransaRepository<T>`) | Para acceso en worker tests |
+| `Program.cs` | Entender configuración de DI y autenticación |
+| **Wolverine handlers y pipelines** | Detectar si es proyecto con message bus |
+| **AuthenticationHandler custom** | Si existe, usar en lugar de TokenTestBuilder |
+| **Clientes HTTP** (`IHttpClientFactory`, `HttpClient`) | Saber si debes integrar WireMock |
+| **Repositorios con SQL nativo** | Si usan `SqlQuery`, `Exec`, stored procs → limitaciones de InMemory |
+| **Configuración de infraestructura** | Redis (`IDistributedCache`), Key Vault, `ValidateOnStart` |
+| **Middleware global** | Exception handlers, error mapping, serialización de errores |
 
 ---
 
@@ -89,6 +99,104 @@ Data:        DataProvider.cs            (métodos estáticos async)
 | `/unit-testing` | `NSubstitute` 5.3.0 |
 | `/integration-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3, `WireMock.Net` 1.6.6 (solo si hay HTTP clients) |
 | `/worker-test` | `Microsoft.EntityFrameworkCore.InMemory` 10.0.3 |
+| **Infraestructura**: RabbitMQ | `RabbitMQ.Client` 13.2.0, `Testcontainers.RabbitMq` 3.7.0 (recomendado) |
+| **Infraestructura**: Redis | `StackExchange.Redis` 2.7.0, `Testcontainers.Redis` 3.7.0 (recomendado) |
+| **Infraestructura**: SQL Server | `Testcontainers.SqlServer` 3.7.0 (para SQL nativo / stored procs) |
+| **Infraestructura**: General | `Testcontainers` 3.7.0 (base library) |
+
+---
+
+## 🔐 Decisión: Autenticación para Integration Tests
+
+**Lee `references/authentication-strategy.md` para la matriz completa.**
+
+### Resumen rápido
+
+El feedback real muestra que **no todos los proyectos necesitan `TokenTestBuilder`**. Algunos tienen autenticación custom ya existente.
+
+| Estrategia | Cuándo usarla | Complejidad |
+|---|---|---|
+| **TokenTestBuilder** | JWT real, proyecto nuevo sin auth custom | Media |
+| **AuthHandler custom (fake)** | Ya existe `CustomAuthHandlerTest` o auth pipeline custom | Baja (extender existente) |
+| **Mock de autorización** | Solo necesitas bypassear roles/permisos | Baja |
+
+**Pregunta siempre**: ¿Existe ya un `AuthenticationHandler` custom o una rama de testing?
+
+---
+
+## 🔌 Configuración de Infraestructura en IntegrationTestBuilder
+
+**Lee `references/infrastructure-config.md` para patrones completos.**
+
+En proyectos empresariales reales, los integration tests necesitan acceso a infraestructura:
+- **RabbitMQ / Wolverine message bus** → configurar conexión falsa o contenedor
+- **Redis** → configurar en lugar de conexión real
+- **Key Vault** → mockear o usar valores de test
+- **ValidateOnStart en IOptions** → bypass en ambiente "Testing"
+
+**Patrón recomendado: Testcontainers** (levanta contenedores efímeros durante tests)
+
+```csharp
+// En IntegrationTestBuilder.ConfigureServices:
+services.ConfigureTestInfrastructure(TestInfrastructureMode.Testcontainers);
+```
+
+**Patrón fallback: Servicios externos** (si Testcontainers no es viable)
+
+Las credenciales de test deben ser placeholders comentados — el usuario reemplaza con sus valores.
+
+---
+
+## 🐺 Wolverine: Handlers y Message Bus
+
+**Lee `references/wolverine-guide.md` para ejemplos concretos.**
+
+Si el proyecto usa Wolverine (`IMessageBus`), los tests son **diferentes** a tests de API tradicional:
+
+- No hay HTTP → invocas handlers directamente con `await Bus.InvokeAsync(command)`
+- El pipeline de Wolverine y validación de FluentValidation se ejecutan realmente
+- Usa **scopes separados** de EF para capturar antes/después (evita cache)
+- El `IntegrationTestBuilder` debe descubrir handlers con `opts.Discovery.IncludeAssembly(...)`
+
+**Patrón clave**: El mensaje se procesa en el handler registrado + el pipeline de Wolverine valida.
+
+---
+
+## 💾 Database: EF InMemory vs Alternativas
+
+**Lee `references/database-strategies.md` para la matriz completa.**
+
+**EF InMemory es suficiente SOLO si**:
+- Usas LINQ to Entities (sin `SqlQuery`, sin procedimientos almacenados)
+- Las validaciones y constraints están en el código, no en la BD
+- No importa simular el comportamiento exacto de SQL Server
+
+**Usa Testcontainers.SqlServer si**:
+- Hay SQL nativo (`context.Database.ExecuteSql(...)`)
+- Hay procedimientos almacenados
+- Necesitas validar constraints, triggers, o comportamiento real de SQL Server
+
+**Usa repositorio double (fake) si**:
+- Necesitas tests ultrarrápidos para CICD
+- La lógica de BD es muy simple
+- Aceptas no validar interacción real con la BD
+
+---
+
+## 🔄 Middleware y Manejo Global de Errores
+
+**Lee `references/middleware-and-errors.md` para patrones.**
+
+Si el proyecto tiene middleware global (exception handler, error mapping), agrega tests específicos:
+
+```csharp
+// ✅ Prueba que ValidationException se mapea a status 400
+// ✅ Prueba que NotFoundException se mapea a status 404
+// ✅ Prueba que excepciones no manejadas retornan 500 con estructura estándar
+```
+
+El middleware es crítico porque **es lo que el cliente ve**. Un test de controller sin middleware
+no valida la respuesta final.
 
 ---
 
@@ -110,6 +218,11 @@ Data:        DataProvider.cs            (métodos estáticos async)
   que cada corrida del test parte de un estado limpio sin interferencia entre tests paralelos
 - [ ] El ambiente "Testing" nunca afecta producción — la sobreescritura de JWT y DbContext
   debe estar condicionada al environment para evitar filtrar configuración de test a prod
+- [ ] **Si hay infraestructura (Testcontainers)**: se levanta antes de los tests y se detiene
+  correctamente al finalizar
+- [ ] **Si hay SQL nativo o stored procs**: verifica que el test usa BD real (Testcontainers)
+  no InMemory
+- [ ] **Si hay middleware**: agrega tests del middleware además de tests de controller
 - [ ] Si es proyecto nuevo: incluir archivo `.csproj` completo
 
 ---
@@ -132,29 +245,13 @@ complejidad de setup que ralentiza los tests y oscurece su intención.
 
 ---
 
-## Manejo de autenticación JWT (integration-test)
-
-Si el `Program.cs` usa `AddAuthentication().AddJwtBearer()`, debes:
-1. Generar el `TokenTestBuilder.cs` con clave RSA/HMAC para tests
-2. En `IntegrationTestBuilder`, sobreescribir la configuración JWT para aceptar el token de test:
-```csharp
-// En Program.cs, cuando el ambiente sea "Testing":
-if (builder.Environment.IsEnvironment("Testing"))
-{
-    // Reemplazar issuer/key con los de TokenTestBuilder
-    services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
-    {
-        options.TokenValidationParameters.IssuerSigningKey = TokenTestBuilder.SecurityKey;
-        options.TokenValidationParameters.ValidIssuer = TokenTestBuilder.Issuer;
-    });
-}
-```
-
----
-
 ## Preguntas que debes hacer si no es obvio
 
 - "¿Qué clase o feature específica quieres probar?"
 - "¿El proyecto de test ya existe, o lo creo desde cero?"
-- "¿La API usa autenticación JWT?"
+- "¿La API usa autenticación JWT o existe un `AuthenticationHandler` custom?"
 - "¿Hay llamadas a APIs externas que necesiten ser mockeadas?"
+- "¿El proyecto usa **Wolverine** como message bus?"
+- "¿Hay repositorios que usan **SQL nativo** o **procedimientos almacenados**?"
+- "¿Necesita pruebas para infraestructura: **Redis**, **RabbitMQ**, **Key Vault**?"
+- "¿Hay **middleware de excepciones** que se deba probar?"
