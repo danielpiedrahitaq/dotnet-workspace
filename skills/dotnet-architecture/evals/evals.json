@@ -1,0 +1,35 @@
+{
+  "skill_name": "dotnet-architecture",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Necesito crear un aggregate para gestionar los créditos de un cliente. Cada crédito tiene monto, tasa de interés, fecha de desembolso y estado (activo, mora, cancelado). Un cliente no puede tener más de 3 créditos activos simultáneamente. Cómo lo modelo?",
+      "expected_output": "Aggregate CreditoCliente con invariante de máximo 3 créditos activos, entidad Credito como child entity, value objects para monto y tasa, método de dominio que valida la regla antes de agregar",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "tengo un query que necesita traer los pedidos de un usuario con sus líneas de detalle y el total. Es solo lectura, no modifica nada. Cómo hago el handler con WolverineFx? el proyecto se llama Ventas.Application",
+      "expected_output": "Query record con UserId, handler que recibe el query y usa un repositorio read-only o EF Core directo con AsNoTracking, retorna DTO con la proyección, namespace Ventas.Application.Orders.Queries",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Estoy armando la capa de Infrastructure de mi proyecto. Necesito registrar los repositorios, el DbContext, y un servicio externo de notificaciones por email. Cómo organizo los extension methods de DI?",
+      "expected_output": "Extension methods separados: AddPersistence (DbContext + repos), AddExternalServices (email client con HttpClient), y un AddInfrastructure que los llama a ambos. Patrón de IServiceCollection extensions en Infrastructure/Extensions/",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "Quiero implementar un command para aprobar una solicitud de crédito. Si se aprueba, debe crear el crédito y enviar una notificación. El crédito se crea en otro bounded context. Cómo manejo la comunicación entre contextos?",
+      "expected_output": "Command AprobarSolicitud con handler que modifica el aggregate de solicitud, publica un domain event (SolicitudAprobada) via IMessageBus, el otro bounded context tiene un handler que escucha el evento y crea el crédito. No llamada directa entre contextos.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "mi Program.cs está hecho un desastre, tiene como 80 líneas de registros de servicios todo inline. Cómo lo refactorizo siguiendo tu arquitectura?",
+      "expected_output": "Composición con extension methods: builder.Services.AddDomain(), AddApplication(), AddInfrastructure(builder.Configuration), AddPresentation(). Cada uno encapsula sus registros. Program.cs queda de ~15 líneas.",
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "skill_name": "dotnet-api-standards",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Necesito crear un endpoint POST /api/clientes que reciba nombre, email y teléfono. Si el email ya existe debe retornar 409 Conflict. Si todo va bien retorna 201 con el id del cliente creado. Usa WolverineFx para el dispatch.",
+      "expected_output": "Controller con [ApiController], primary constructor con IMessageBus, método POST con [FromBody] command, dispatch con bus.InvokeAsync<Guid>, retorna CreatedAtAction. NO incluye lógica de validación de email duplicado en el controller — eso va en el handler.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "tengo errores que se me escapan sin manejar y llegan como 500 con stack trace al cliente. Necesito un filtro de excepciones global que capture todo y retorne ProblemDetails estandar. No quiero ver stack traces en producción pero sí en desarrollo",
+      "expected_output": "ExceptionFilter o middleware que atrapa excepciones, mapea a ProblemDetails con status code apropiado, incluye stack trace solo cuando env.IsDevelopment(). Registrado globalmente. Usa RFC 7807 format.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Tengo un controller de Ordenes con 3 endpoints (GET lista, GET por id, POST crear). El POST ya está hecho. Necesito agregar el GET /api/ordenes/{id} que retorne 404 si no existe. Solo ese endpoint, no me agregues nada más.",
+      "expected_output": "Solo el método GetById con [HttpGet(\"{id}\")] que despacha una query via bus.InvokeAsync, retorna Ok(result) o NotFound(). NO agrega swagger, cors, auth, ni ningún extra no pedido.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "necesito configurar el pipeline HTTP de mi app: quiero exception handling, cors para mi frontend en localhost:3000, y versionado de API con el header api-version. Dame el Program.cs completo para eso",
+      "expected_output": "Program.cs con builder.Services registrando CORS policy, API versioning con HeaderApiVersionReader, y el exception handler. Pipeline app.Use en orden correcto: UseExceptionHandler → UseCors → UseRouting → UseAuthorization → MapControllers. Incluye AddApiVersioning config.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "Tengo un endpoint que recibe un archivo (imagen de perfil) y un campo 'userId'. Cómo hago el controller para que acepte multipart/form-data? Solo el controller, nada de storage ni procesamiento",
+      "expected_output": "Endpoint con [FromForm] que recibe IFormFile + userId, validación básica de tamaño/tipo en el controller o via attribute, retorna Ok o BadRequest. No implementa storage — solo la firma del controller.",
+      "files": []
+    }
+  ]
+}
