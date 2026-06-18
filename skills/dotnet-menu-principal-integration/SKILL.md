@@ -1,9 +1,24 @@
 ---
 name: dotnet-menu-principal-integration
-description: Integracion con el Menu Principal del Gestor de Seguridad de Agaval. Usar cuando se necesite implementar el consumo del menu principal en una aplicacion .NET.
+description: Integración con el Menú Principal del Gestor de Seguridad de Agaval en aplicaciones .NET. Use when implementing POST /menu endpoint, MenuRepository, filtering permissions by app, or connecting to the Gestor de Seguridad API.
 ---
 
-# Integracion con Menu Principal - Gestor de Seguridad
+# Integración con Menu Principal - Gestor de Seguridad
+
+## When to use
+
+Activate this skill when the user mentions:
+- Menú principal, gestor de seguridad, permisos de Agaval
+- MenuDto, MenuQuery, MenuRepository, ExtensionMenuPrincipal
+- "integrar el menú", "consumir menú principal", "conectar con el gestor de seguridad"
+- "endpoint de menú", "permisos del menú", "configurar APP_NAME para el menú"
+- "el menú viene vacío" (síntoma común de misconfiguration)
+
+## When NOT to use
+
+- Autenticación/autorización general (no es auth middleware)
+- Gestión de roles o claims
+- Integración con otros servicios de Agaval que no sean el Menú Principal
 
 ## Flujo
 
@@ -57,3 +72,11 @@ services.AddTransient(typeof(IHttpClientAdapter), typeof(HttpClientAdapter));
 - [Arquitectura](references/arquitectura.md)
 - [Implementacion Completa](references/implementacion-completa.md)
 - [Configuracion](references/configuracion.md)
+
+## Gotchas
+
+- `APP_NAME` en el MenuRepository debe coincidir EXACTAMENTE con el nombre registrado en el Gestor de Seguridad. Un typo causa 200 OK con lista vacía (no error).
+- Los permisos se filtran por prefijo `AppName.` antes de enviar al Gestor. Si el nombre del permiso no sigue ese patrón, el menú viene vacío.
+- La URL del Gestor de Seguridad se resuelve con prioridad: variable de entorno > appsettings. En contenedores Docker, siempre usá la variable de entorno para evitar que appsettings apunte al ambiente incorrecto.
+- `HttpClientAdapter` debe usar `IHttpClientFactory`, no instanciar `new HttpClient()`. Instanciar directamente causa socket exhaustion bajo carga.
+- El endpoint `POST /menu` requiere autenticación. En integration tests, asegurate de que el `CustomAuthHandlerTest` esté configurado o el test recibe 401.

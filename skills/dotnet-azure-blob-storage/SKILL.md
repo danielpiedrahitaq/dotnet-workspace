@@ -1,9 +1,23 @@
 ---
 name: dotnet-azure-blob-storage
-description: Azure Blob Storage consumption for .NET with ASP.NET Core DI and connection string or access key authentication. Use when creating or updating Blob clients, registering Azure.Storage.Blobs in IServiceCollection, implementing upload/download, or generating SAS URLs.
+description: Azure Blob Storage for .NET with ASP.NET Core DI and connection string/access key auth. Use when uploading, downloading, or storing files in Azure, registering BlobServiceClient, generating SAS URLs, or connecting a .NET app to a storage account.
 ---
 
 # Azure Blob Storage for .NET (DI + access key)
+
+## When to use
+
+Activate this skill when the user mentions:
+- Uploading/downloading files to Azure, storing images or documents in the cloud
+- BlobServiceClient, BlobContainerClient, blob containers, SAS tokens, storage accounts
+- "necesito subir archivos a Azure", "guardar imágenes en blob", "generar URL temporal para descarga"
+- "configurar almacenamiento en la nube", "cómo conecto mi app a un storage account"
+
+## When NOT to use
+
+- Managed Identity authentication → use `dotnet-azure-keyvault`
+- Azure Table Storage, Azure Queue Storage, or Azure Files
+- This skill is exclusively for Blob Storage with connection string or access key auth
 
 ## Quick workflow
 

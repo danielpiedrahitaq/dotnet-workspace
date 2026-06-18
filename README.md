@@ -23,7 +23,7 @@ dotnet-workspace/
 │   ├── dotnet-azure-blob-storage/   # Integración Azure Blob Storage
 │   ├── dotnet-azure-keyvault/       # Azure Key Vault + Managed Identity
 │   ├── dotnet-code-quality/         # Calidad de código y SonarQube
-│   ├── dotnet-csharp-standards/     # Estándares C# 14 / .NET 10
+│   ├── design-aplicativos-icons/    # Iconos SVG corporativos de módulos
 │   ├── dotnet-elastic-apm/          # Serilog + Elasticsearch + Elastic APM
 │   ├── dotnet-menu-principal-integration/ # Integración Menú Principal Agaval
 │   ├── dotnet-nuget-packages/       # Gestión de dependencias NuGet
@@ -46,13 +46,19 @@ dotnet-workspace/
 | `dotnet-azure-blob-storage` | Consumo de Azure Blob Storage con autenticación por connection string o access key, upload/download y generación de SAS URLs. |
 | `dotnet-azure-keyvault` | Azure Key Vault con Managed Identity (`DefaultAzureCredential`), extensión `AddAzureKeyVault`, `KeyVaultSecretManager` personalizado y convenciones de nomenclatura. |
 | `dotnet-code-quality` | Revisión de complejidad ciclomática, consultas EF Core con `AsNoTracking`, caché (Memory / Redis), reglas SonarQube/SonarCloud y principios SOLID. |
-| `dotnet-csharp-standards` | Sintaxis moderna C# 14 / .NET 10: records, pattern matching, inmutabilidad, DI patterns y seguridad de tipos. |
 | `dotnet-elastic-apm` | Serilog con Elasticsearch sink, Elastic APM con data streams, enriquecimiento de logs (`app-name`, `app-type`) y niveles por entorno. |
 | `dotnet-menu-principal-integration` | Integración con el Menú Principal del Gestor de Seguridad de Agaval en aplicaciones .NET. |
 | `dotnet-nuget-packages` | Política de versiones NuGet, paquetes de arquitectura base (WolverineFx, FluentValidation, EF Core, Serilog, etc.) y resolución de conflictos. |
 | `dotnet-testing` | Generación de pruebas en .NET 10 con xUnit: unitarias (`/unit-testing` + NSubstitute), integración API (`/integration-test` + `WebApplicationFactory`, InMemory DB y `WireMock.Net` como estrategia exclusiva para dependencias HTTP externas) y workers/handlers (`/worker-test` + `IHost`). |
 | `dotnet-upgrade-versions` | Migración autónoma por fases de .NET 6/7/8/9 a .NET 10: actualización de TFM, paquetes, Dockerfiles y testing; reemplazo de `Newtonsoft.Json` por `System.Text.Json`, de MediatR por WolverineFx y de AutoMapper por proyecciones LINQ/manual mapping. |
 | `mermaid-diagrams` | Diagramas profesionales con sintaxis Mermaid: C4 (Context/Container/Component), arquitectura cloud, diagramas de clases, ERD, secuencia, flowcharts, grafos Git y Gantt. Incluye guía de selección de tipo, presupuesto de tamaño, estrategias de layout (dagre/ELK) y referencias detalladas por tipo. |
+| `design-aplicativos-icons` | Generación de iconos SVG corporativos para módulos de aplicación con estilo consistente, 3 alternativas por módulo y sistema de diseño fijo (pictograma + label + frame). |
+
+---
+
+## Steering (reglas always-on)
+
+Los estándares de C#/coding style (`dotnet-csharp-standards`), convenciones de EF Core, estructura de proyecto, seguridad y WolverineFx se aplican automáticamente vía [steering files](.kiro/steering/) cuando se trabaja con archivos relevantes. No requieren instalación — se activan por contexto de archivo.
 
 ---
 
