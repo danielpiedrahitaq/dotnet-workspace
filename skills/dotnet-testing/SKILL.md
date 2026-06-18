@@ -81,29 +81,42 @@ Data:        DataProvider.cs            (métodos estáticos async)
 ## Stack tecnológico (.NET 10)
 
 ### Paquetes base (todos los tipos)
+
+Instalar con `dotnet add package` (sin especificar versión = última estable):
+
+```bash
+dotnet add package Microsoft.NET.Test.Sdk
+dotnet add package xunit
+dotnet add package xunit.runner.visualstudio
+dotnet add package coverlet.collector
+```
+
+Nota: `xunit.runner.visualstudio` y `coverlet.collector` requieren configuración de assets en el `.csproj`:
+
 ```xml
-<PackageReference Include="coverlet.collector" Version="8.0.0">
+<PackageReference Include="coverlet.collector">
   <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
   <PrivateAssets>all</PrivateAssets>
 </PackageReference>
-<PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
-<PackageReference Include="xunit" Version="2.9.3" />
-<PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+<PackageReference Include="xunit.runner.visualstudio">
   <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
   <PrivateAssets>all</PrivateAssets>
 </PackageReference>
 ```
 
 ### Paquetes adicionales por tipo
-| Tipo | Paquetes adicionales |
+
+| Tipo | Paquetes (instalar sin `--version`) |
 |---|---|
-| `/unit-testing` | `NSubstitute` 5.3.0 |
-| `/integration-test` | `Microsoft.AspNetCore.Mvc.Testing` 10.0.3, `Microsoft.EntityFrameworkCore.InMemory` 10.0.3, `WireMock.Net` 1.6.6 (solo si hay HTTP clients) |
-| `/worker-test` | `Microsoft.EntityFrameworkCore.InMemory` 10.0.3 |
-| **Infraestructura**: RabbitMQ | `RabbitMQ.Client` 13.2.0, `Testcontainers.RabbitMq` 3.7.0 (recomendado) |
-| **Infraestructura**: Redis | `StackExchange.Redis` 2.7.0, `Testcontainers.Redis` 3.7.0 (recomendado) |
-| **Infraestructura**: SQL Server | `Testcontainers.SqlServer` 3.7.0 (para SQL nativo / stored procs) |
-| **Infraestructura**: General | `Testcontainers` 3.7.0 (base library) |
+| `/unit-testing` | `NSubstitute` |
+| `/integration-test` | `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.EntityFrameworkCore.InMemory`, `WireMock.Net` (solo si hay HTTP clients) |
+| `/worker-test` | `Microsoft.EntityFrameworkCore.InMemory` |
+| **Infraestructura**: RabbitMQ | `Testcontainers.RabbitMq` |
+| **Infraestructura**: Redis | `Testcontainers.Redis` |
+| **Infraestructura**: SQL Server | `Testcontainers.SqlServer` |
+| **Infraestructura**: General | `Testcontainers` (base library) |
+
+> **Regla**: Nunca hardcodear versiones en el `.csproj` generado. Usar `dotnet add package <nombre>` que resuelve la última estable. Si necesitás generar un `.csproj` con `<PackageReference>`, consultá la API de NuGet para obtener la versión actual (ver skill `dotnet-nuget-packages`).
 
 ---
 
@@ -265,3 +278,15 @@ complejidad de setup que ralentiza los tests y oscurece su intención.
 - "¿Hay repositorios que usan **SQL nativo** o **procedimientos almacenados**?"
 - "¿El proyecto **usa** Redis, RabbitMQ, Key Vault u otra infraestructura que deba estar disponible durante los tests?"
 - "¿Hay **middleware de excepciones** que se deba probar?"
+
+---
+
+## Gotchas
+
+- `InMemoryDatabase` no soporta transacciones, constraints, ni SQL nativo. Si el handler usa `SaveChangesAsync` con un `try/catch` que depende de `DbUpdateException` por unique constraint, el test pasa pero producción falla.
+- `WebApplicationFactory` reutiliza el host entre tests si usás `IClassFixture`. Si un test modifica estado global (ej: registra un singleton), todos los tests posteriores lo ven. Usá una factory nueva o limpiá el estado.
+- `NSubstitute` no puede mockear métodos `static`, `sealed`, o extension methods. Si el código bajo test llama a `DateTime.UtcNow` directamente, necesitás `TimeProvider` como abstracción.
+- El `Environment.SetEnvironmentVariable` en un test afecta a TODOS los tests que corren en paralelo en el mismo proceso. Usá `IConfiguration` overrides en vez de variables de entorno para test config.
+- Si Wolverine discovery no encuentra los handlers en tests, es porque `IncludeAssembly` apunta al assembly de producción. Verificá que el `IntegrationTestBuilder` configure el mismo assembly.
+- `WireMock.Server` se levanta en un puerto random. Si hardcodeás el puerto y otro test ya lo usa, explota con `AddressAlreadyInUse`. Siempre usá `WireMockServer.Start()` sin puerto fijo.
+- Los tests de integration con `WebApplicationFactory` no ejecutan `Program.cs` de la misma forma que producción — `IHostedService` se ejecuta, pero timing puede variar. No dependas de side effects de background services en assertions.

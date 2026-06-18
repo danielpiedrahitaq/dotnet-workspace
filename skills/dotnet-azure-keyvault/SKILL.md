@@ -134,3 +134,11 @@ Azure Key Vault secret names:
 - Monitor Key Vault access logs for security auditing.
 - Cache secrets appropriately to minimize Key Vault calls.
 - Use Key Vault references in Azure App Service configuration when possible.
+
+## Gotchas
+
+- El nombre del secreto en Key Vault usa `--` como separador de secciones, no `:`. Ejemplo: `ConnectionStrings--DefaultConnection`. .NET lo convierte automáticamente a `ConnectionStrings:DefaultConnection`.
+- `DefaultAzureCredential` prueba múltiples fuentes de auth en orden. En local, si tenés Azure CLI y Visual Studio logueados con cuentas diferentes, puede tomar la incorrecta. Usá `ExcludeVisualStudioCredential = true` si causa conflictos.
+- Key Vault tiene rate limits (~2000 ops/10s por vault). Si tu app hace muchas lecturas de config al inicio (ej: muchos microservicios arrancando a la vez), puede recibir 429. Los secretos se cachean al cargar — no hay re-lectura constante salvo que fuerces reload.
+- `ValidateOnStart()` en las options es crítico. Sin eso, te enterás de que falta un secreto en Key Vault solo cuando el código lo usa por primera vez — potencialmente en producción bajo carga.
+- Si usás `SKIP_KEYVAULT=true` para local dev, asegurate de tener los valores equivalentes en `appsettings.Development.json` o user-secrets. Si no, la app arranca pero falla al primer uso del secreto.

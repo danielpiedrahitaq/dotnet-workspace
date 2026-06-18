@@ -167,3 +167,12 @@ if (app.Environment.IsDevelopment())
 - Use log context to enrich logs with request-specific data.
 - Configure appropriate log levels for different environments.
 - Monitor APM metrics alongside logs for complete observability.
+
+## Gotchas
+
+- `ServerCertificateValidationCallback = (a, b, c, d) => true` está bien para desarrollo pero NUNCA debe llegar a producción. Si necesitás un cert custom, cargá el CA explícitamente.
+- El `DataStreamName("app", env, "logs")` debe coincidir con el patrón configurado en tu cluster Elastic. Si el índice no existe y `BootstrapMethod = None`, los logs se pierden silenciosamente.
+- Serilog con string interpolation (`$"User {name}"`) genera un template diferente por cada valor — mata el agrupamiento en Kibana. Siempre usá named placeholders: `Log.Information("User {Name}", name)`.
+- `AddAllElasticApm()` instrumenta TODO: HTTP, EF Core, SQL Client, gRPC. En testing esto causa errores porque no hay APM server. Condicioná siempre con `if (!env.IsEnvironment("Testing"))`.
+- Si `LogLevel` está en 4 (Error), no vas a ver Info/Warning/Debug en Elastic. En desarrollo usá 2 (Information) o 1 (Debug) para diagnosticar problemas. En producción, 3 (Warning) o 4 (Error) para reducir volumen.
+- La sección `Global:Elastic` en appsettings tiene credenciales. NUNCA commitearla con valores reales — usá user-secrets o variables de entorno.

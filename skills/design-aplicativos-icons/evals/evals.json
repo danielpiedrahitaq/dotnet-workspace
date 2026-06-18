@@ -1,0 +1,50 @@
+{
+  "skill_name": "design-aplicativos-icons",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Disena 3 alternativas SVG para el modulo Credito. Usa el estilo corporativo del modules-style-guidelines y entrega los archivos en output/modules/credito/.",
+      "expected_output": "Se crean 3 archivos SVG del componente completo y un README.md con rationale y checklist.",
+      "files": [
+        "modules-style-guidelines.md",
+        "examples/ejemplo-modulo-ic-credito.svg"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Genera iconos de modulo para Informes BI con 3 alternativas. Mantener layout fijo y variar solo pictograma.",
+      "expected_output": "Tres SVG con la misma estructura de marco/texto y variaciones del pictograma central.",
+      "files": [
+        "modules-style-guidelines.md",
+        "examples/ejemplo-icono-modulo.svg"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Crea el modulo para riesgo operativo. Si no hay etiqueta exacta, propon una. Entrega 3 alternativas listas en SVG.",
+      "expected_output": "La skill propone etiqueta valida, genera 3 SVG completos y conserva paleta estricta azul/blanco.",
+      "files": [
+        "modules-style-guidelines.md"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Genera 3 alternativas SVG para el modulo Talento Humano. Deben verse creativas pero sobrias, con pictogramas faciles de entender y no genericos.",
+      "expected_output": "Tres SVG con pictogramas semanticamente claros, siluetas distintas, composicion balanceada y README con notas de intencion/metafora por alternativa.",
+      "files": [
+        "modules-style-guidelines.md",
+        "references/good-design-practices.md"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Disena 3 alternativas para un modulo nuevo sin iconografia obvia: 'Cultura y Desarrollo'. Mantener estilo corporativo, evitar soluciones tipo stock y priorizar lectura rapida del concepto.",
+      "expected_output": "Tres alternativas con enfoque hibrido (simbolico+funcional), diferenciadas en silueta y con justificacion breve de por que no son genericas.",
+      "files": [
+        "modules-style-guidelines.md",
+        "references/good-design-practices.md",
+        "references/svg-xml-best-practices.md"
+      ]
+    }
+  ]
+}

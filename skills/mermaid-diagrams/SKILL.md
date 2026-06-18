@@ -33,7 +33,8 @@ Choose based on **what you need to communicate**, not just what the subject is.
 | Show a system and its users/external systems | **C4Context** | Starting point for any architecture doc |
 | Show apps, databases, services inside a system | **C4Container** | For architects and tech leads |
 | Show internal structure of one container | **C4Component** | For developers on a specific service |
-| Any C4 level with explicit layers (Clean Arch, DDD, CQRS, Hexagonal) | **flowchart TD** with `subgraph direction LR` | When you can name the layers: Actors → System → External, or HTTP → App → Domain → Infra |
+| Any C4 level with explicit layers (Clean Arch, DDD, CQRS, Hexagonal) | **flowchart TD** with `subgraph direction LR` | When you can name the layers: HTTP → App → Domain → Infra, or similar |
+| C4Context or C4Container with a hub (one node connecting to 4+ others) or bow-tie (actors → system → many externals) | **flowchart TD** with `subgraph direction LR` per group | Hub-and-spoke or bow-tie topologies are always unreadable in native C4 regardless of ELK — always use layered flowchart instead |
 | Show cloud infrastructure and deployments | **architecture-beta** | AWS/GCP/K8s infra, CI/CD pipelines |
 | Show step-by-step process or decision tree | **flowchart** | Workflows, algorithms, user journeys |
 | Show interactions between components over time | **sequenceDiagram** | API flows, auth flows, integrations |
@@ -119,7 +120,7 @@ flowchart TD
 
 ### Strategy 2 — ELK layout (best for complex graphs)
 
-Use when dagre produces crossed lines. ELK's algorithm handles dense connection graphs significantly better.
+**REQUIRED for all C4Container and C4Component diagrams.** Apply by default — do not wait to see crossed lines. ELK's algorithm handles dense connection graphs significantly better than the default dagre layout.
 
 ```mermaid
 ---
@@ -181,6 +182,22 @@ See the diagrams below. Each links to the next level of detail.
 - [Container: Order Domain](./containers-orders.md) — order processing services
 - [Sequence: Checkout Flow](./sequence-checkout.md) — step-by-step checkout
 ```
+
+---
+
+## ⛔ C4 Pre-Generation Checklist — Run Before Drawing Any C4 Diagram
+
+Before writing a single line of C4 syntax, answer these questions:
+
+1. **Element count** — Count the elements you plan to include. If > 8 for Context, or > 6 per boundary for Container/Component → split first, draw after.
+2. **Topology check** — Identify the structure of the diagram before choosing a type:
+   - **Named layers** (HTTP → App → Domain → Infra, or similar) → use `flowchart TD` with `subgraph direction LR` per layer.
+   - **Hub-and-spoke** (one node with 4+ connections, e.g. an API gateway routing to 4+ services) → use `flowchart TD` with the hub in its own horizontal row. Native C4 cannot handle this cleanly regardless of ELK.
+   - **Bow-tie / groups** (actors on one side, system in the middle, external systems on the other — typical C4Context with 3+ persons and 4+ external systems) → use `flowchart TD` with `subgraph` for each group. A central node with 7+ lines is always unreadable in native C4.
+   - **Small flat diagram** (≤ 6 containers, no dominant hub) → native C4Container or C4Context with ELK is fine.
+3. **ELK required?** — Using native C4Container or C4Component? → ELK layout is **MANDATORY**. Add the config block. No exceptions.
+4. **Grid control** — Using native C4Container? → **ALWAYS** add `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")` at the end of the diagram.
+5. **Label length** — Keep all `Rel()` labels under 5 words. Add `UpdateRelStyle` offsets if there are bidirectional or parallel relationships.
 
 ---
 
@@ -417,3 +434,4 @@ Before generating, ask or infer where the diagram will be published. Block synta
 9. **Validate often** — Check syntax in [mermaid.live](https://mermaid.live) as you write.
 10. **Iterate** — Start with a skeleton (nodes only, no styling), add relationships, then refine.
 11. **`classDiagram` default direction** — Use `direction LR` when there are 4+ classes. Produces the classic horizontal UML layout, more readable than the default `direction TB`.
+12. **Always add `UpdateLayoutConfig`** — Every C4Container diagram gets `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")` at the end to prevent single-column collapse.

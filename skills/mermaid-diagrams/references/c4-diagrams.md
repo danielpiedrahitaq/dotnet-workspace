@@ -50,9 +50,9 @@ Each diagram starts with: `Person(user, "User")` and the relevant external syste
 
 The native C4 layout algorithm places elements and draws straight lines between them. With 8+ services and 12+ relationships, lines cross each other and pass through unrelated boxes.
 
-### Solution 1 — Use ELK layout (recommended for all C4Container and C4Component)
+### Solution 1 — Use ELK layout (MANDATORY for all C4Container and C4Component)
 
-Always add this config block to C4Container and C4Component diagrams:
+⛔ **MANDATORY** — No C4Container or C4Component diagram is acceptable without this config block:
 
 ```mermaid
 ---
@@ -68,7 +68,103 @@ C4Container
 
 ELK's algorithm routes edges around boxes instead of through them. `mergeEdges: true` collapses parallel edges between the same two nodes into one, reducing visual noise.
 
-### Solution 2 — Use flowchart with subgraph layers (most readable)
+### Solution 2 — Recognize topologies where native C4 always fails
+
+ELK layout helps, but it cannot save diagrams where the **topology itself** produces crossing lines. Before reaching for ELK, identify the topology:
+
+| Topology | Problem in native C4 | Fix |
+|---|---|---|
+| **Hub-and-spoke** — one node (e.g. API Gateway) routes to 4+ services | Hub becomes a tangle of lines in all directions | `flowchart TD` with the hub as its own horizontal row |
+| **Bow-tie** — actors → central system → many external systems | Central node buried under 7+ converging/diverging lines | `flowchart TD` with subgraph per group (actors / system / externals) |
+| **Named layers** — HTTP → App → Domain → Infra | Lines cross because C4 doesn't know about layers | `flowchart TD` with one subgraph per layer |
+| **Small flat** — ≤ 6 containers, no dominant hub | ELK works fine | Native C4Container or C4Context + ELK |
+
+**Rule: if any node has 4+ connections, or the diagram has a clear "groups" structure, use `flowchart TD` with subgraphs. Native C4 is only safe for small, flat, non-hub diagrams.**
+
+#### Bow-tie pattern — C4Context with many actors and external systems
+
+This is the most common failure case. A system with 3 internal users and 6 external dependencies produces a node with 9 lines — always unreadable. Fix with `flowchart TD`:
+
+```mermaid
+flowchart TD
+    subgraph Actors["Usuarios internos"]
+        direction LR
+        asegurado(["Asegurado\n(gestiona pólizas)"])
+        agente(["Agente de Venta\n(vende seguros)"])
+        admin(["Administrador\n(configura sistema)"])
+    end
+
+    sgs["Sistema de Gestión\nde Seguros"]
+
+    subgraph Externos["Sistemas externos"]
+        direction LR
+        redeban["Redeban\n(pagos)"]
+        cedula["Validación Identidad\n(cédula digital)"]
+        fasecolda["FASECOLDA\n(expedición pólizas)"]
+        sms["SMS\n(notificaciones)"]
+        sendgrid["SendGrid\n(email)"]
+        core["Core Legado\n(historial)"]
+    end
+
+    Actors --> sgs
+    sgs --> Externos
+
+    style Actors   fill:#EEF2FF,stroke:#6C63FF,stroke-width:1.5px
+    style Externos fill:#FFF7ED,stroke:#EA580C,stroke-width:1.5px
+```
+
+**Why this works:** The 9 relationships collapse into 2 group-to-group arrows. Each group's members line up horizontally with `direction LR`. Zero crossing lines regardless of the number of actors or external systems.
+
+#### Hub-and-spoke pattern — C4Container with a central API Gateway
+
+When one container (an API gateway, a message broker, a BFF) routes traffic to 4+ services, native C4Container produces a star explosion. Fix with `flowchart TD`:
+
+```mermaid
+flowchart TD
+    subgraph Actors["Usuarios"]
+        direction LR
+        customer(["Customer"])
+        admin_user(["Admin"])
+    end
+
+    gateway["API Gateway\n(Node.js)"]
+
+    subgraph Services["Backend Services"]
+        direction LR
+        auth["Auth Service\n(Node.js)"]
+        orders["Order Service\n(Python/FastAPI)"]
+        catalog["Catalog Service\n(Python)"]
+        notification["Notification Service\n(Node.js)"]
+        payment["Payment Service\n(Go)"]
+    end
+
+    subgraph Data["Data Layer"]
+        direction LR
+        orders_db[("Orders DB\n(PostgreSQL)")]
+        users_db[("Users DB\n(PostgreSQL)")]
+        cache[("Session Store\n(Redis)")]
+        queue[/"Message Queue\n(RabbitMQ)"/]
+    end
+
+    stripe["Stripe\n(externo)"]
+    sendgrid["SendGrid\n(externo)"]
+
+    Actors --> gateway
+    gateway --> auth & orders & catalog
+    auth --> users_db & cache
+    orders --> orders_db & queue & payment
+    payment --> stripe
+    queue --> notification
+    notification --> sendgrid
+
+    style Actors   fill:#EEF2FF,stroke:#6C63FF,stroke-width:1.5px
+    style Services fill:#F0FDF4,stroke:#16A34A,stroke-width:1.5px
+    style Data     fill:#FFF7ED,stroke:#EA580C,stroke-width:1.5px
+```
+
+**Why this works:** The API gateway sits between two layers instead of being a central explosion. Arrows flow downward, never cross siblings. Adding more services to a layer doesn't create new crossing lines.
+
+### Solution 3 — Use flowchart with subgraph layers (most readable for named-layer architectures)
 
 For Container-level documentation where readability is critical, model the architecture as a layered `flowchart TD` instead of native C4. This gives you full control over layout:
 
@@ -125,7 +221,7 @@ flowchart TD
 - External systems sit clearly outside the boundary
 - You can add color coding per layer
 
-### Solution 3 — Explicit `UpdateLayoutConfig` in native C4
+### Solution 4 — Explicit `UpdateLayoutConfig` in native C4
 
 When you need native C4 styling but have many elements, control the grid:
 
@@ -613,13 +709,14 @@ C4Context
 
 ## Best Practices
 
-1. **One level per diagram** — Never mix Context and Container logic in the same diagram.
-2. **Always use ELK for Container and Component** — Add the `layout: elk` config block as a default.
-3. **Respect the size budget** — 6–8 containers per boundary, 8–10 elements in Context.
-4. **Split by bounded context** — When a Container diagram grows, split by domain area.
-5. **Keep names consistent** — The same service must have the same name at every level.
-6. **Show key relationships only** — Every `Rel()` must convey something important. Omit CRUD noise.
-7. **Use `Container_Ext` for known services** — When referencing a service documented in another diagram, show it as `_Ext`.
-8. **Use `UpdateRelStyle` offsets** — Prevent label collisions on bidirectional or close relationships.
-9. **Add technology to Container/Component** — The third parameter (technology) is mandatory at these levels.
-10. **Link your diagrams** — Include a navigation section in your docs pointing from Context → Container → Component.
+1. **Always use ELK for Container and Component** — Add the `layout: elk` config block by default. This is not optional — every C4Container and C4Component diagram requires it.
+2. **Always add `UpdateLayoutConfig`** — End every C4Container diagram with `UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")` to prevent single-column collapse.
+3. **One level per diagram** — Never mix Context and Container logic in the same diagram.
+4. **Respect the size budget** — 6–8 containers per boundary, 8–10 elements in Context.
+5. **Split by bounded context** — When a Container diagram grows, split by domain area.
+6. **Keep names consistent** — The same service must have the same name at every level.
+7. **Show key relationships only** — Every `Rel()` must convey something important. Omit CRUD noise.
+8. **Use `Container_Ext` for known services** — When referencing a service documented in another diagram, show it as `_Ext`.
+9. **Use `UpdateRelStyle` offsets** — Prevent label collisions on bidirectional or close relationships.
+10. **Add technology to Container/Component** — The third parameter (technology) is mandatory at these levels.
+11. **Link your diagrams** — Include a navigation section in your docs pointing from Context → Container → Component.

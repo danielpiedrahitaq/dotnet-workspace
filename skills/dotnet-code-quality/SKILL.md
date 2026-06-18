@@ -1,6 +1,6 @@
 ---
 name: dotnet-code-quality
-description: "Code quality standards, optimization, and SonarQube compliance for .NET applications. Use when: (1) Reviewing or refactoring code for complexity (cyclomatic complexity > 10-15), (2) Optimizing EF Core queries with AsNoTracking for read-only operations, (3) Implementing caching strategies (memory cache, Redis), (4) Ensuring SonarQube/SonarCloud rule compliance, (5) Applying SOLID principles and clean code practices, (6) Performance optimization questions, or (7) Evaluating code smells and maintainability issues."
+description: "Code quality, SonarQube compliance, and performance optimization for .NET. Use when reviewing or refactoring code for cyclomatic complexity, implementing caching strategies, ensuring SonarQube rule compliance, applying SOLID principles, identifying code smells, or optimizing performance. Do NOT use for basic C# syntax (covered by steering) or architectural patterns (covered by dotnet-architecture)."
 ---
 
 # Code Quality Standards
@@ -18,39 +18,15 @@ description: "Code quality standards, optimization, and SonarQube compliance for
 **For refactoring examples:**  
 → See [references/refactoring-examples.md](references/refactoring-examples.md)
 
-### Entity Framework Core
+### EF Core Performance (Quick Reference)
 
-**MUST:**
-- Use `AsNoTracking()` for **ALL** read-only queries
-- Use projections (`Select`) to fetch only needed fields
-- Implement pagination for large datasets
-- Use eager loading (`Include`) to avoid N+1 queries
+When reviewing EF Core code for performance issues, flag:
+- Missing `AsNoTracking()` on read-only queries
+- Missing projections (`Select`) — fetching full entities for display
+- Missing pagination on unbounded queries
+- N+1 queries (missing `Include` or missing projection)
 
-```csharp
-// ✅ Optimized read-only query
-var users = await _context.Users
-    .AsNoTracking()
-    .Where(u => u.IsActive)
-    .Select(u => new UserDto { Id = u.Id, Name = u.Name })
-    .ToListAsync();
-
-// ❌ Performance issues
-var users = await _context.Users // Tracking enabled
-    .Where(u => u.IsActive)
-    .ToListAsync(); // Fetches all columns
-```
-
-### Security
-
-**NEVER:**
-- Log sensitive data (PII, passwords, tokens)
-- Use string concatenation for SQL queries
-- Deploy with outdated dependencies
-
-**MUST:**
-- Validate all user input
-- Use parameterized queries (EF Core does this automatically)
-- Implement proper authentication/authorization
+For detailed EF Core patterns, defer to the `dotnet-architecture` skill.
 
 ## SonarQube Integration
 
@@ -129,3 +105,11 @@ public class CachedUserService(IMemoryCache cache, IUserRepository repository)
 
 - **Omit during initial setup**: Do not implement health checks initially
 - Add health checks when application matures and requires monitoring
+
+## Gotchas
+
+- SonarQube cuenta complejidad ciclomática por branch (`if`, `else`, `case`, `&&`, `||`, `catch`, ternario). Un switch con 12 cases ya supera el umbral sin que el método "se vea" largo.
+- `IMemoryCache` no es thread-safe para la operación get-or-create. Usá `GetOrCreateAsync` en vez del patrón manual `TryGetValue` + `Set` para evitar race conditions que crean el valor dos veces.
+- "Premature optimization" no es excusa para ignorar problemas obvios. Si hacés `ToList()` dentro de un `foreach` que se ejecuta N veces, eso es O(N²) y se nota en producción.
+- `ValueTask<T>` solo da beneficio real si el método retorna sincrónicamente la mayoría del tiempo (ej: cache hit). Si siempre va a la DB, usá `Task<T>` normal.
+- Las reglas de SonarQube en `.editorconfig` solo funcionan si el analyzer correspondiente está instalado como paquete NuGet. El `.editorconfig` solo configura severidad, no instala el análisis.

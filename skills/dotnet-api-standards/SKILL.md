@@ -1,6 +1,6 @@
 ---
 name: dotnet-api-standards
-description: "ASP.NET Core Web API implementation: clean controllers with CQRS, global error handling, model validation, Swagger/OpenAPI, API versioning, security (CORS, auth), middleware pipeline, and performance patterns. Use when creating or editing controllers, filters, middleware, Program.cs, or API endpoints."
+description: "ASP.NET Core Web API implementation: clean controllers, global error handling, model validation, Swagger/OpenAPI, API versioning, security (CORS, auth), and middleware pipeline. Use when creating or editing controllers, filters, middleware, Program.cs HTTP pipeline, or API endpoints. Do NOT use for CQRS handler implementation (covered by dotnet-architecture) or basic C# syntax (covered by steering)."
 ---
 
 # ASP.NET Core API Standards
@@ -66,6 +66,9 @@ public class OrdersController(IMessageBus bus) : ControllerBase
 **User asks about middleware pipeline or Program.cs configuration?**
 → Read [references/middleware.md](references/middleware.md)
 
+**User asks to create a new API project, configure Program.cs, or set up the startup pipeline?**
+→ Read [references/program-cs-template.md](references/program-cs-template.md)
+
 ## FluentValidation (Apply When Creating Commands/Queries)
 
 ```csharp
@@ -85,3 +88,12 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
 builder.Services.AddValidatorsFromAssemblyContaining<CreateOrderCommandValidator>();
 builder.Services.AddFluentValidationAutoValidation();
 ```
+
+## Gotchas
+
+- `[ApiController]` habilita validación automática de ModelState. Si usás FluentValidation con un filtro custom (`ValidateAttribute`), la validación se ejecuta dos veces. Elegí uno u otro.
+- `CreatedAtAction` necesita que el método referenciado (`nameof(GetOrder)`) exista y tenga la misma firma de ruta. Si no matchea, devuelve `null` en el header `Location`.
+- No uses `[FromBody]` con `[ApiController]` en tipos complejos — ya lo infiere automáticamente. Agregarlo es redundante pero no rompe nada.
+- El orden del middleware pipeline importa. `UseAuthentication` SIEMPRE antes de `UseAuthorization`. Si invertís el orden, la autorización falla silenciosamente.
+- `IMessageBus` es scoped. Si intentás inyectarlo en un singleton (ej: `IHostedService`), explota en runtime con un error de resolución de scoped.
+- Si el controller devuelve `Task<ActionResult<T>>` en vez de `Task<IActionResult>`, Swagger genera el schema del DTO automáticamente. Preferir `ActionResult<T>` cuando el tipo de retorno es conocido.

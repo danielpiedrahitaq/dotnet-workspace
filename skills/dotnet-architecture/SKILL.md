@@ -1,6 +1,6 @@
 ---
 name: dotnet-architecture
-description: "DDD and CQRS architecture for .NET solutions: domain modeling (entities, aggregates, value objects), CQRS patterns (commands/queries with WolverineFx), layer boundaries, and infrastructure composition. Use when: (1) Designing domain models or aggregate boundaries, (2) Implementing commands, queries, or handlers, (3) Questions about entities vs value objects vs domain services, (4) Structuring layers (Domain, Application, Infrastructure, Presentation), (5) Setting up DI with extension methods in Infrastructure/Extensions, (6) Creating AddPersistence, AddRepositories, AddServices, AddExternalServices, AddConfigurations, or AddKeyVault methods, or (7) Organizing Program.cs composition."
+description: "DDD and CQRS architecture for .NET solutions: domain modeling (entities, aggregates, value objects), CQRS patterns (commands/queries with WolverineFx handlers), layer boundaries, and infrastructure DI composition. Use when designing domain models, implementing command/query handlers, structuring layers (Domain, Application, Infrastructure, Presentation), setting up DI extension methods, or organizing Program.cs service composition. Do NOT use for HTTP/controller concerns (covered by dotnet-api-standards) or code style (covered by steering)."
 ---
 
 # .NET Architecture (DDD/CQRS)
@@ -215,3 +215,12 @@ app.Run();
 - Optimize queries with projections and AsNoTracking.
 - Return identifiers from commands, not full objects.
 - Use DTOs as contracts between layers.
+
+## Gotchas
+
+- El Domain Layer no referencia NADA. Si necesitás `ILogger` en una entidad, estás violando la separación — usá Domain Events o un Domain Service que reciba el logger.
+- Los handlers de Wolverine usan method injection, no constructor injection. Si creás un handler con `private readonly` fields y un constructor, Wolverine lo ignora y falla silenciosamente.
+- `Assembly.Load("MyApp.Application")` es case-sensitive y debe coincidir exactamente con el nombre del assembly (no el namespace). Si falla discovery, verificá el nombre en el `.csproj` (`<AssemblyName>`).
+- Nunca expongas entidades de dominio como respuesta de un controller. Incluso si "por ahora" es igual al DTO, un día le agregás una propiedad interna y se filtra al cliente.
+- Los Value Objects deben sobrescribir `Equals` y `GetHashCode`. Si usás `record` esto viene gratis; si usás `class`, tenés que implementarlo o las comparaciones fallan.
+- `AddPersistence`, `AddRepositories`, etc. deben estar en archivos separados dentro de `Infrastructure/Extensions/`. No los metas todos en un solo archivo — se vuelve inmantenible rápido.

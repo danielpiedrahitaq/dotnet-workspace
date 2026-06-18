@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195.5 195.5">
+  <defs>
+    <style>
+      .st1{fill:#3A7BBF}
+      .st2{fill:#FFFFFF}
+    </style>
+  </defs>
+  <rect x="2" y="2" width="191.5" height="191.5" rx="17.64" ry="17.64" class="st2"/>
+  <path class="st1" d="M175.86 4c8.62 0 15.64 7.02 15.64 15.64v156.22c0 8.62-7.02 15.64-15.64 15.64H19.64C11.02 191.5 4 184.48 4 175.86V19.64C4 11.02 11.02 4 19.64 4h156.22m0-4H19.64C8.79 0 0 8.79 0 19.64v156.22c0 10.85 8.79 19.64 19.64 19.64h156.22c10.85 0 19.64-8.79 19.64-19.64V19.64C195.5 8.79 186.71 0 175.86 0Z"/>
+
+  <rect x="87" y="54" width="21.5" height="21.5" rx="5" class="st1"/>
+  <circle cx="66" cy="89" r="9" class="st1"/>
+  <circle cx="97.75" cy="98" r="9" class="st1"/>
+  <circle cx="129.5" cy="89" r="9" class="st1"/>
+  <rect x="56" y="112" width="20" height="8" rx="2.5" class="st1"/>
+  <rect x="87.75" y="112" width="20" height="8" rx="2.5" class="st1"/>
+  <rect x="119.5" y="112" width="20" height="8" rx="2.5" class="st1"/>
+  <path class="st1" d="M74.5 84.4 90.8 69c1.1-1.05 2.85-.95 3.85.2 1.01 1.16.89 2.92-.28 3.91L78.2 88.5c-1.16.99-2.91.89-3.91-.27-1.01-1.16-.89-2.91.21-3.83Z"/>
+  <path class="st1" d="m117.2 88.5-16.2-15.39c-1.17-1-1.29-2.75-.28-3.91 1-1.15 2.75-1.25 3.85-.2l16.3 15.4c1.1.92 1.22 2.67.21 3.83-1 1.16-2.75 1.26-3.88.27Z"/>
+  <rect x="95.35" y="75.5" width="4.8" height="12.8" rx="1.6" class="st1"/>
+
+  <text transform="translate(45.25 145.07)" style="fill:#3A7BBF;font-family:NexaBold,&quot;Nexa Bold&quot;;font-size:30px">
+    <tspan x="0" y="0">Talento</tspan>
+    <tspan x="0" dy="26">Humano</tspan>
+  </text>
+</svg>
